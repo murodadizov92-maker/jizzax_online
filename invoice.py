@@ -126,10 +126,17 @@ def make_invoice(o: dict) -> bytes:
         d.line([x, y, x, y + 54], fill="black", width=2)
         x += w
     y += 54
+    # vozvratda har qator yuzlikka pastga; avval ayirilgan (yaxlitlanmagan jamli) eski vozvrat o'z holicha
+    old_ret = ret and abs(o["total"] - sum(x["price"] * x["qty"] for x in items)) < 0.5
+
+    def line_sum(it):
+        v = it["price"] * it["qty"]
+        return int((v + 1e-6) // 100) * 100 if ret and not old_ret else v
+
     for i, it, nm, h in rows:
         x = x0
         unit = _UNIT.get(it.get("unit", ""), it.get("unit", ""))
-        vals = [str(i), None, f"{_qty(it['qty'])} {unit}".strip(), _money(it["price"]), _money(it["price"] * it["qty"])]
+        vals = [str(i), None, f"{_qty(it['qty'])} {unit}".strip(), _money(it["price"]), _money(line_sum(it))]
         d.rectangle([x0, y, x0 + tw, y + h], outline="black", width=1)
         for k, (name, w, al) in enumerate(cols):
             d.line([x, y, x, y + h], fill="black", width=1)

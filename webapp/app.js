@@ -1090,6 +1090,7 @@ async function openCamera(onShot) {                // ilova ichida jonli kamera:
   };
 }
 
+const sum100 = v => Math.floor((v + 1e-6) / 100) * 100;   // vozvrat: yuzlikka pastga
 function retConfirm() {
   setBack(pickProducts); updateCartBar(false); setDock(null);
   const draw = () => {
@@ -1100,11 +1101,11 @@ function retConfirm() {
       <button class="btn addmore" id="addMore" data-a>➕ Yana mahsulot qo'shish</button>
       ${rows.map(r => `<div class="card" data-a><div class="row"><b>${esc(r.p.name)}</b><button class="back" data-rm="${r.id}">✕</button></div>
         <div class="qty" style="margin:8px 0 6px"><button data-m="${r.id}">−</button><input type="number" step="any" inputmode="decimal" value="${r.q}" data-i="${r.id}"><button data-p="${r.id}">+</button><i class="un">${ru(r.p) === 'kg' ? 'kg' : 'dona'}</i></div>
-        <div class="row"><span class="mut">${money(r.p.price)} so'm × ${fq(r.q)} ${ru(r.p) === 'kg' ? 'kg' : 'dona'}</span><b>${money(r.p.price * r.q)} so'm</b></div></div>`).join('') || '<div class="mut" data-a>Hech narsa tanlanmagan</div>'}
+        <div class="row"><span class="mut">${money(r.p.price)} so'm × ${fq(r.q)} ${ru(r.p) === 'kg' ? 'kg' : 'dona'}</span><b>${money(sum100(r.p.price * r.q))} so'm</b></div></div>`).join('') || '<div class="mut" data-a>Hech narsa tanlanmagan</div>'}
       <textarea id="cm" rows="2" placeholder="💬 Sabab / izoh (masalan: muddati o'tgan, sifatsiz)" data-a>${esc(S.ret.comment)}</textarea>
       <div class="row" style="margin:14px 0" data-a><span>Jami</span><span class="sum"><span id="tot">0</span> so'm</span></div>
       <button class="btn retbtn" id="send" data-a ${rows.length ? '' : 'disabled'}>${S.ret.fromEksp ? '✅ Qabul qilindi' : '↩️ Qaytarishni tasdiqqa yuborish'}</button>`);
-    countTo($('#tot'), cartSum(), { dur: 600 }); phLoad(view);
+    countTo($('#tot'), rows.reduce((s, r) => s + sum100(r.p.price * r.q), 0), { dur: 600 }); phLoad(view);
     const chg = (id, v) => { v = Math.max(0, +(+v || 0).toFixed(3)); if (v) S.cart[id] = v; else delete S.cart[id]; saveCart(); buzz(); draw(); };
     $('#addMore').onclick = () => { buzz(); pickProducts(); }; $('#toPick').onclick = () => pickProducts();
     $('#cm').oninput = e => { S.ret.comment = e.target.value; };

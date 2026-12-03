@@ -124,7 +124,7 @@ try:
     check("narx agent narx turidan chiqadi", st == 200 and d["ptype"] == "Фориш" and next(p for p in d["items"] if p["id"] == prods[0]["id"])["price"] == 12345)
     body = {"agent": "Агент А", "client_name": "25 dukon", "items": [{"id": prods[0]["id"], "qty": 2}], "photos": [], "req_id": "r1"}
     st, d = req("/api/returns", body, user=70)
-    check("vozvrat yaratildi (narx agent narx turidan)", st == 200 and d["ret"]["total"] == 12345 * 2 and d["ret"]["status"] == "pending", d)
+    check("vozvrat yaratildi (narx agent narx turidan)", st == 200 and d["ret"]["total"] == 24600 and d["ret"]["status"] == "pending", d)
     rid = d["ret"]["id"]
     st, d2 = req("/api/returns", body, user=70)
     check("qayta yuborilsa ikkinchisi ochilmaydi", d2.get("duplicate") and d2["ret"]["id"] == rid)

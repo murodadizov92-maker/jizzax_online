@@ -64,6 +64,24 @@ import persist
 PERSIST = persist.restore(DATABASE_URL, DB_PATH)   # deploydan keyin baza bo'sh bo'lsa — Postgres nusxasidan tiklanadi
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.row_factory = sqlite3.Row
+def sum100(v) -> int:
+    """Vozvrat summasi yuzlikka pastga tushiriladi: 35 360 -> 35 300."""
+    return int((float(v) + 1e-6) // 100) * 100
+
+
+def _round_old_returns():
+    """Hali balansdan ayirilmagan eski vozvratlar jamini ham yuzlikka keltiradi (ayirilganlariga tegmaydi)."""
+    for r in db.execute("SELECT id,items,total FROM returns WHERE IFNULL(paid_at,0)=0").fetchall():
+        rid, raw, old = r[0], r[1], r[2]
+        items = json.loads(raw or "[]")
+        if not items:
+            continue
+        total = sum(sum100(i["price"] * i["qty"]) for i in items)
+        if total != old:
+            db.execute("UPDATE returns SET total=? WHERE id=?", (total, rid))
+    db.commit()
+
+
 def _schema():
     db.executescript(
         """
@@ -136,6 +154,7 @@ def _schema():
 
 
 _schema()
+_round_old_returns()
 
 
 # ---------------------------------------------------------------- SKLAD (ostatka)
@@ -1610,7 +1629,7 @@ def ret_items(raw: list, agent: str, catalog: dict, allow_price=False):
                 price = pr
         unit = it.get("unit") if it.get("unit") in ("kg", "dona") else p["unit"]     # skladchi tanlagan birlik
         items.append({"id": p["id"], "name": p.get("full") or p["name"], "price": price, "qty": qty, "unit": unit})
-        total += price * qty
+        total += sum100(price * qty)
     return items, total
 
 
