@@ -45,7 +45,7 @@ async function api(path, opts = {}) {
   if (lastErr) throw lastErr;
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && APP) { tokenSet(''); loginView(); throw new Error('Qayta kiring'); }
-  if (!r.ok) throw new Error(data.error || ('Xato ' + r.status));
+  if (!r.ok) { const er = new Error(data.error || ('Xato ' + r.status)); er.data = data; er.status = r.status; throw er; }
   return data;
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
@@ -324,13 +324,14 @@ async function home() {
       <button data-v="stock"><i>📦</i><b>Ombor</b><small>Bor mahsulotlar</small></button>
       <button data-v="bal"><i>💰</i><b>Balanslar</b><small>Mijoz qarzlari</small></button>
       <button data-v="stats"><i>📊</i><b>Savdom</b><small>Kun · oy</small></button></div>
-      <div class="remind" id="remBox" data-a hidden></div>` : ''}
+      <div class="remind" id="remBox" data-a hidden></div>${window.AP ? AP.homeHtml() : ''}` : ''}
     <div class="tabs" data-a ${S.me.admin ? '' : 'style="display:none"'}><i class="pill"></i><div class="tab ${S.tab === 'all' ? 'on' : ''}" data-t="all">Hamma zakaslar</div><div class="tab ${S.tab === 'mine' ? 'on' : ''}" data-t="mine">Mening zakaslarim</div></div>
     <div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>`);
   ['s1', 's2', 's3'].forEach((id, i) => { const el = $('#' + id); const v = [S.stats.n, S.stats.sum, S.stats.way][i]; el.dataset.v = 0; countTo(el, v, { dur: 900 }); });
   setTimeout(paintTabsPill, 30);
   $('#newOrd').onclick = newOrder; if ($('#narxB')) $('#narxB').onclick = () => { buzz(); narxView(); };
   $$('.aq [data-v]').forEach(b => b.onclick = () => { buzz(); ({ stock: stockView, bal: balView, stats: statsView })[b.dataset.v](); });
+  if (window.AP && S.me.role === 'agent') AP.home();                    // plan, marshrut, KPI, ogohlantirishlar
   if (S.me.role === 'agent') api('/api/agent/stats').then(r => {        // eslatma: o'tgan oyga nisbatan sotilmayotganlar
     const n0 = r.remind.filter(x => x.kind === 'none').length, n1 = r.remind.length - n0, b = $('#remBox'); if (!b || !r.remind.length) return;
     b.hidden = false; b.innerHTML = `<b>⚠️ O'tgan oyga nisbatan</b><span>${n0 ? n0 + " ta mahsulot bu oy umuman sotilmadi" : ''}${n0 && n1 ? ' · ' : ''}${n1 ? n1 + ' ta kam sotilyapti' : ''}</span><em>Ko'rish →</em>`;
@@ -425,8 +426,9 @@ async function newOrder() {
     try {
       const { items } = await api(`/api/clients?q=${encodeURIComponent(q)}&region=${encodeURIComponent(S.region)}`);
       if (my !== seq) return;
-      $('#res').innerHTML = items.length ? items.map(c => `<div class="client rise" data-id="${c.id}"><b>${hl(c.name, q)}</b><div class="mut">${c.agent ? '🧑‍💼 ' + esc(c.agent) + ' · ' : ''}${esc(c.region)} ${esc(c.phone)}</div></div>`).join('') : '<div class="mut" style="margin-top:18px;text-align:center">Mijoz topilmadi</div>';
+      $('#res').innerHTML = items.length ? items.map(c => `<div class="client rise" data-id="${c.id}">${window.AP ? `<button class="apinfo" data-ci="${c.id}" aria-label="Mijoz kartasi">ℹ️</button>` : ''}<b>${hl(c.name, q)}</b><div class="mut">${c.agent ? '🧑‍💼 ' + esc(c.agent) + ' · ' : ''}${esc(c.region)} ${esc(c.phone)}</div></div>`).join('') : '<div class="mut" style="margin-top:18px;text-align:center">Mijoz topilmadi</div>';
       $$('#res .client').forEach((el, i) => { el.style.setProperty('--i', Math.min(i, 10)); el.onclick = () => { buzz('medium'); S.client = items.find(c => c.id == el.dataset.id); pickProducts(); }; });
+      $$('#res [data-ci]').forEach(b => b.onclick = e => { e.stopPropagation(); buzz(); AP.card(+b.dataset.ci, newOrder); });
     } catch (e) { $('#res').innerHTML = `<div class="mut">${esc(e.message)}</div>`; }
   };
   $('#q').oninput = () => { clearTimeout(tm); tm = setTimeout(search, 120); };
@@ -474,7 +476,7 @@ async function pickProducts() {
   let shown = 0, list = [];
   const cardHtml = p => `
       <div class="prod ${S.cart[p.id] ? 'sel' : ''}" data-id="${p.id}">
-        <div class="im ${p.image ? 'has' : ''}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">` : '🥩'}<span class="tag">${esc(p.category)}</span>${p.image ? '<span class="play">▶ Reklama</span>' : ''}</div>
+        <div class="im ${p.image ? 'has' : ''}">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">` : '🥩'}<span class="tag">${esc(p.category)}</span>${!R && window.AP ? AP.promoTag(p) : ''}${p.image ? '<span class="play">▶ Reklama</span>' : ''}</div>
         <div class="in"><div class="nm">${esc(p.name)}</div><div class="pr">${money(p.price)} so'm / <span class="pr-u ${ru(p) === 'kg' ? 'u-kg' : 'u-dona'}">${ru(p) === 'kg' ? '⚖️ KG' : '🔢 DONA'}</span></div>
           ${(() => { const s = !R && stockInfo(p); return s ? `<div class="stk ${s.cls}">${s.text}</div>` : ''; })()}
           <div class="qty"><button data-d="-1">−</button><input type="number" inputmode="decimal" min="0" step="any" value="${S.cart[p.id] || ''}" placeholder="0"><button data-d="1">+</button><i class="un">${ru(p) === 'kg' ? 'kg' : 'dona'}</i></div>
@@ -485,7 +487,7 @@ async function pickProducts() {
   const bindCard = (card, p) => {
     const id = card.dataset.id, inp = $('input', card);
     const warn = $('.warn', card);
-    const set = v => { v = Math.max(0, +(+v || 0).toFixed(3)); if (v) S.cart[id] = v; else delete S.cart[id]; inp.value = v || ''; card.classList.toggle('sel', !!v); const sh = R ? 0 : shortOf(p, v); warn.classList.toggle('on', !!sh); warn.textContent = `⚠️ Yetmaydi: ${fq(sh)} · zakas baribir yoziladi`; saveCart(); updateCartBar(true); buzz(); };
+    const set = v => { v = Math.max(0, +(+v || 0).toFixed(3)); if (v) S.cart[id] = v; else delete S.cart[id]; inp.value = v || ''; card.classList.toggle('sel', !!v); const sh = R ? 0 : shortOf(p, v); warn.classList.toggle('on', !!sh); warn.textContent = `⚠️ Yetmaydi: ${fq(sh)} · zakas baribir yoziladi`; saveCart(); updateCartBar(true); buzz(); if (!R && window.AP) AP.reserve(id, v); };
     $$('[data-d]', card).forEach(b => b.onclick = () => set((+inp.value || 0) + +b.dataset.d * stepOf(p)));
     $$('.useg button', card).forEach(b => b.onclick = e => {          // vozvrat: faqat shu qaytarish uchun birlik
       e.stopPropagation(); S.runit[p.id] = b.dataset.u; buzz();
@@ -532,7 +534,9 @@ async function pickProducts() {
   $$('#cats .chip').forEach(c => c.onclick = () => { S.cat = c.dataset.c; buzz(); $$('#cats .chip').forEach(x => x.classList.toggle('on', x === c)); draw(); });
   let pqT; $('#pq').oninput = e => { S.q = e.target.value; clearTimeout(pqT); pqT = setTimeout(draw, 140); };
   $('#cartBtn').onclick = R ? retConfirm : confirmView;
+  if (!R && window.AP) { const had = AP.cache.promos; AP.loadPromos().then(pm => { if (!had && pm && Object.keys(pm).length && $('#grid')) draw(); }); }
   draw(); updateCartBar(true);
+  if (!R && window.AP) AP.suggestStrip();                              // tavsiya: mijoz odatda oladigan mahsulotlar
 }
 function fly(src) {
   if (REDUCE) return;
@@ -577,17 +581,32 @@ function confirmView() {
     $('#send').onclick = async () => {
       if ($('#send').disabled) return;
       $('#send').disabled = true; const txt = $('#send').textContent; $('#send').textContent = '⏳ Yuborilmoqda…';
+      let json = null, local = 0;
       try {
         let rid = LS.get('req_id'); if (!rid) { rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); LS.set('req_id', rid); }   // bitta zakas = bitta ID
         const items = Object.entries(S.cart).map(([id, qty]) => ({ id, qty, note: S.notes[id] || '', unit: S.runit[id] || (S.products.find(p => p.id === id) || {}).unit }));
-        const local = items.reduce((s, it) => { const p = S.products.find(x => x.id === it.id); return s + (p ? p.price * it.qty : 0); }, 0);
-        const res = await api('/api/orders', { method: 'POST', retry: 3, json: { client_id: S.client.id, items, comment: $('#cm').value, ddate: window.__dd, req_id: rid } });
+        local = items.reduce((s, it) => { const p = S.products.find(x => x.id === it.id); return s + (p ? p.price * it.qty : 0); }, 0);
+        json = { client_id: S.client.id, items, comment: $('#cm').value, ddate: window.__dd, req_id: rid };
+        if (S.overrideId) json.override_id = S.overrideId;               // rahbar limitdan oshishga ruxsat bergan
+        const res = await api('/api/orders', { method: 'POST', retry: 3, json });
         const order = res.order;
-        LS.set('req_id', null);
+        LS.set('req_id', null); S.overrideId = null;
+        if (window.AP && AP.after) { const f = AP.after; AP.after = null; S.cart = {}; S.notes = {}; S.runit = {}; saveCart(); buzz('heavy'); confetti(); toast('Zakas yuborildi ✅'); return f(); }   // vizit ichidan berilgan zakas: vizitga qaytamiz
         S.cart = {}; S.notes = {}; S.runit = {}; saveCart(); S.client = null; buzz('heavy'); confetti();
         toast(res.duplicate ? 'Zakas avval yuborilgan edi ✅' : res.skipped ? `Zakas yuborildi ✅ (${res.skipped} ta mahsulot topilmadi)` : Math.round(local) !== Math.round(order.total) ? 'Zakas yuborildi ✅ Narx yangilangan: ' + money(order.total) : 'Zakas yuborildi ✅');
         S.tab = 'mine'; detail(order); banner && banner.setProgress(ST.new[1]);
-      } catch (e) { toast(e.network ? e.message + ' — savat saqlangan' : e.message); $('#send').disabled = false; $('#send').textContent = txt; }
+      } catch (e) {
+        if (e.status === 409 && e.data && e.data.code === 'limit' && window.AP) {      // qarz limiti/muddati: rahbardan ruxsat so'raladi
+          $('#send').disabled = false; $('#send').textContent = txt; buzz('heavy');
+          AP.limitBlock(e.data, () => { const b = $('#send'); if (b && !b.disabled) b.click(); }); return;
+        }
+        if (e.network && json && window.AP && S.me.role === 'agent') {              // internet yo'q: zakas navbatga, internet qaytishi bilan o'zi ketadi
+          AP.queue(json, S.client, local); LS.set('req_id', null);
+          S.cart = {}; S.notes = {}; S.runit = {}; saveCart(); S.client = null; buzz('heavy');
+          toast("📥 Internet yo'q — zakas navbatga qo'yildi, aloqa tiklanishi bilan yuboriladi"); home(); return;
+        }
+        toast(e.network ? e.message + ' — savat saqlangan' : e.message); $('#send').disabled = false; $('#send').textContent = txt;
+      }
     };
   };
   draw();
@@ -624,15 +643,17 @@ async function balView() {
   setTimeout(paintTabsPill, 30);
   let r, tab = 'debt';
   try { r = await api('/api/agent/balances'); } catch (e) { $('#bl').innerHTML = `<div class="mut">${esc(e.message)}</div>`; return; }
+  let ages = {}; if (window.AP && S.me.role === 'agent') AP.ages().then(a => { ages = a; if ($('#bl')) { $('#bsum').insertAdjacentHTML('beforeend', AP.ageLegend()); draw(); } });
   $('#bsum').innerHTML = `<div class="card balsum"><small>Mijozlaringizning umumiy qarzi</small><b>${money(r.debt)} so'm</b><span>${r.n_debt} ta mijoz qarzdor · ${agoAgo(r.t)}</span></div>`;
   const draw = () => {
     const q = $('#bq').value.trim().toLowerCase();
     const L = r.items.filter(c => (tab === 'all' || (c.balance || 0) < 0) && (!q || (c.name + ' ' + (c.region || '') + ' ' + (c.ext_id || '')).toLowerCase().includes(q)));
-    $('#bl').innerHTML = L.map(c => { const b = c.balance; return `<div class="card strow"><div><b>${esc(c.name)}</b><div class="mut">${esc(c.region || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div>
-      <span class="bal ${b == null ? '' : b < 0 ? 'neg' : 'pos'}">${b == null ? '—' : (b < 0 ? '−' : '') + money(Math.abs(b))}</span></div>`; }).join('') || '<div class="mut" style="padding:20px;text-align:center">Topilmadi</div>';
+    $('#bl').innerHTML = L.map(c => { const b = c.balance; return `<div class="card strow ${window.AP ? 'click' : ''}" data-cid="${c.id}"><div><b>${esc(c.name)}</b><div class="mut">${esc(c.region || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div>
+      <span class="bal ${b == null ? '' : b < 0 ? 'neg' : 'pos'}">${b < 0 && window.AP ? AP.ageDot(ages[c.id]) : ''}${b == null ? '—' : (b < 0 ? '−' : '') + money(Math.abs(b))}</span></div>`; }).join('') || '<div class="mut" style="padding:20px;text-align:center">Topilmadi</div>';
   };
   $$('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; $$('.tab').forEach(x => x.classList.toggle('on', x === t)); paintTabsPill(); buzz(); draw(); });
   $('#bq').oninput = draw; draw();
+  if (window.AP) $('#bl').onclick = e => { const c = e.target.closest('[data-cid]'); if (c) AP.card(+c.dataset.cid, balView); };
 }
 async function statsView(focus) {
   clearTimer(); setBack(home); setDock(null); updateCartBar(false);
@@ -1163,6 +1184,7 @@ function adminView() {
   clearTimer(); setBack(home); updateCartBar(false); setDock('admin');
   render(`
     <h2 data-a>⚙️ Admin</h2>
+    ${window.AP ? '<button class="btn" id="apAdm" data-a>📋 Agentlar boshqaruvi · plan, limit, tasdiqlar</button>' : ''}
     <div class="card" data-a><b>👥 Foydalanuvchilar</b><div class="mut">Agentni Telegram foydalanuvchisiga bog'lang. Bog'langan agent zakas bera oladi va faqat o'z mijozlarini ko'radi; guruhga agent nomi bilan boradi.</div><div id="usr" style="margin-top:8px">...</div>
       <div style="margin-top:10px;border-top:1px solid rgba(0,0,0,.08);padding-top:10px"><b style="font-size:14px">➕ ID bo'yicha qo'shish</b>
       <input id="nid" inputmode="numeric" placeholder="Telegram ID (masalan 7553654583)" style="margin-top:6px"><select id="nag" style="margin-top:6px;width:100%"></select>
@@ -1176,7 +1198,7 @@ function adminView() {
       <div style="margin-top:8px"><input type="file" id="stx" accept=".xlsx"><button class="btn sec small" id="stup" style="margin-top:8px">📥 Excel'dan yuklash</button></div>
       <div class="mut" id="stdbg" style="margin-top:8px;white-space:pre-wrap;word-break:break-all;font-size:11px"></div></div>
     <div class="card" data-a><b>Mahsulotlarni yangilash</b><div class="mut">Narx/rasm zakas bot'dan avtomatik olinadi (har ~45 soniyada).</div><button class="btn sec small" id="sync" style="margin-top:8px">🔄 Hozir yangilash</button></div>`);
-  loadUsers();
+  loadUsers(); if ($('#apAdm')) $('#apAdm').onclick = () => { buzz(); AP.admin(); };
   { const b = $('#clsd'); if (b) b.onclick = async () => { b.disabled = true; $('#clsdt').textContent = '⏳ Olinmoqda...'; try { const r = await api('/api/clients/sync', { method: 'POST' }); $('#clsdt').innerHTML = r.ok ? `✅ Topildi ${r.total} · yangi ${r.added} · yangilandi ${r.updated}` + (r.skipped_other_agents ? ` · boshqa agent ${r.skipped_other_agents} (o'tkazib yuborildi)` : '') + (r.no_agent ? ` · agentsiz ${r.no_agent}` : '') + (r.sample ? `<br><small style="word-break:break-all">Namuna: ${esc(r.sample)}</small>` : '') : '❌ ' + r.error; } catch (e) { $('#clsdt').textContent = '❌ ' + e.message; } b.disabled = false; }; }
   const bkl = $('#bkl'); if (bkl) bkl.onclick = async () => {
     const x = $('#bkx'); x.innerHTML = '<div class="mut" style="margin-top:8px">⏳ Nusxalar o\'qilmoqda…</div>';

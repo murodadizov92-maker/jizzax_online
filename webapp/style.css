@@ -591,3 +591,67 @@ html.lite *, html.lite *::before, html.lite *::after { animation: none !importan
 html.lite #bg, html.lite #fx, html.lite #bannerCanvas, html.lite #vintro { display: none !important; }
 html.lite .card, html.lite button, html.lite .btn { box-shadow: none !important; }
 html.lite [data-a] { opacity: 1 !important; transform: none !important; }
+
+/* ================================================================ agent bo'limlari (agent2.js) */
+.aq.ap6{grid-template-columns:repeat(3,1fr);margin-top:10px}
+.apdash .row b{font-size:15px}
+.apbar{position:relative;height:12px;border-radius:8px;background:rgba(23,19,43,.08);margin-top:10px;overflow:visible}
+.apbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff9a55,#F26B2A);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.apbar.lag i{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.apbar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:#17132B;border-radius:2px;opacity:.55}
+.aprings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.apring{--p:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.55)}
+.apring b{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#17132B;
+  background:radial-gradient(closest-side,#fff 78%,transparent 80% 100%),conic-gradient(#F26B2A calc(var(--p)*1%),rgba(23,19,43,.1) 0)}
+.apring small{margin-top:6px;font-weight:700;font-size:12px}.apring em{font-style:normal;font-size:11px;color:var(--mut)}
+.apal{cursor:pointer}.apq{cursor:pointer}
+.apkpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.apkpi div{padding:10px;border-radius:14px;background:rgba(255,255,255,.55)}
+.apkpi small{display:block;font-size:11px;color:var(--mut)}.apkpi b{font-size:18px}.apkpi em{display:block;font-style:normal;color:#C2470F;font-weight:700;font-size:12px}
+.aprank.me{outline:2px solid #F26B2A}.appts{font-weight:800;color:#C2470F}
+.apmini{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.apmini span{font-size:12px;padding:4px 8px;border-radius:10px;background:rgba(23,19,43,.06)}
+.apbonus{margin-top:6px;font-weight:700;color:#0f8a5f}
+.apmap{height:210px;border-radius:20px;overflow:hidden;margin:10px 0;background:rgba(23,19,43,.06)}.apmap.sm{height:160px}
+.apmap0{padding:24px 16px;text-align:center}
+.appin b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#17132B;color:#fff;font:800 12px/1 "Plus Jakarta Sans",sans-serif;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.appin.ok b{background:#10b981}.appin.done b{background:#9ca3af}
+.aprt{display:flex;align-items:center;gap:10px}.aprt.vis{opacity:.8}
+.apn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#17132B;color:#fff;font-weight:800;font-size:13px}
+.aprt.vis .apn{background:#10b981}.apst{font-size:12px;margin-top:3px;font-weight:700}
+.apacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.apacts.two{grid-template-columns:1fr 1fr}
+.apacts button{border:0;border-radius:16px;padding:10px 4px;background:rgba(255,255,255,.75);font:700 12px "Plus Jakarta Sans",sans-serif;color:#17132B;box-shadow:0 2px 8px rgba(23,19,43,.08)}
+.apacts button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+.apacts button:active{transform:scale(.95)}
+.apdebt.g{border-left:5px solid #10b981}.apdebt.y{border-left:5px solid #eab308}.apdebt.o{border-left:5px solid #f97316}.apdebt.r{border-left:5px solid #ef4444}
+.apdot{display:inline-grid;place-items:center;min-width:12px;height:12px;padding:0 3px;border-radius:7px;margin-right:6px;font:800 9px/1 sans-serif;color:#fff;font-style:normal;vertical-align:middle}
+.apdot.g{background:#10b981}.apdot.y{background:#eab308}.apdot.o{background:#f97316}.apdot.r{background:#ef4444}.apdot.unk{background:#9ca3af}
+.aplegend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mut);margin:6px 4px}
+.apvhead{background:linear-gradient(135deg,#17132B,#3a2d5c)!important;color:#fff}
+.apvhead small{opacity:.7}.apvhead b{display:block;font-size:19px;margin:2px 0}.apvhead span{font-size:12px;opacity:.8}
+.apph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.apph>div{position:relative;width:76px;height:76px}.apph img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.apph>div button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:11px}
+#apShot{width:76px;height:76px;border-radius:12px;border:2px dashed rgba(23,19,43,.25);background:transparent;font-size:28px;color:#C2470F}
+.apchk{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(23,19,43,.06);font-weight:600}
+.apchk input{width:22px;height:22px;accent-color:#F26B2A}.apscore{margin-top:8px;text-align:right}.apscore b{color:#C2470F;font-size:18px}
+.apov{position:fixed;inset:0;z-index:9000;background:rgba(23,19,43,.55);display:grid;place-items:center;padding:24px;backdrop-filter:blur(4px)}
+.apov>div{background:#fff;border-radius:24px;padding:22px;text-align:center;max-width:340px;display:flex;flex-direction:column;gap:6px}
+.apov span{color:var(--mut);font-size:13px}
+.appulse{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;background:#F26B2A;animation:appulse 1.2s ease-out infinite}
+@keyframes appulse{0%{box-shadow:0 0 0 0 rgba(242,107,42,.6)}100%{box-shadow:0 0 0 26px rgba(242,107,42,0)}}
+.apsheet{position:fixed;inset:0;z-index:9000;background:rgba(23,19,43,0);display:flex;align-items:flex-end;transition:background .25s}
+.apsheet.on{background:rgba(23,19,43,.5)}
+.apsh{width:100%;max-height:88vh;overflow:auto;background:#F4F5F9;border-radius:26px 26px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.apsheet.on .apsh{transform:none}.apsh input,.apsh select{width:100%}
+.apgrip{display:block;width:40px;height:5px;border-radius:3px;background:rgba(23,19,43,.2);margin:0 auto 12px}
+.apho{font-size:12px;font-weight:700;text-align:right;max-width:46%}.apho.ok{color:#0f8a5f}.apho.no{color:#ef4444}.apho.pending{color:#b45309}
+.approm.broken{border-left:5px solid #ef4444}.approm.due{border-left:5px solid #f97316}.approm.kept{opacity:.6}
+.apexp{border-left:5px solid #10b981}.apexp.y{border-left-color:#eab308}.apexp.o{border-left-color:#f97316}.apexp.r{border-left-color:#ef4444}
+.apthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;margin:6px 6px 0 0}
+.aptag{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;box-shadow:0 3px 8px rgba(239,68,68,.4)}
+.apsug{margin:8px 0;padding:12px;border-radius:18px;background:linear-gradient(135deg,rgba(255,154,85,.18),rgba(242,107,42,.08));border:1px solid rgba(242,107,42,.25)}
+.apsugl{display:flex;gap:8px;overflow-x:auto;margin:8px 0;padding-bottom:4px}
+.apsugl button{flex:none;max-width:150px;text-align:left;border:1px solid rgba(23,19,43,.1);border-radius:14px;padding:8px 10px;background:#fff;font:700 12px "Plus Jakarta Sans",sans-serif}
+.apsugl button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.apsugl button small{color:var(--mut);font-weight:600}
+.apsugl button.on{background:#17132B;color:#fff}.apsugl button.on small{color:#cbd5e1}
+.client{position:relative}.apinfo{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:rgba(23,19,43,.06);border-radius:12px;width:36px;height:36px;font-size:16px}

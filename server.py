@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import sqlite3
+import sys
 import time
 from datetime import datetime, timedelta
 from difflib import SequenceMatcher
@@ -21,6 +22,8 @@ from urllib.parse import parse_qsl, urljoin
 
 import aiohttp
 from aiohttp import web
+
+import agentplus                                   # agent bo'limlari: vizit, marshrut, plan, limit, pul topshirish ...
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("online")
@@ -993,15 +996,27 @@ async def poll_bot():
     await tg("deleteWebhook")
     offset = 0
     while True:
-        res = await tg("getUpdates", offset=offset, timeout=25, allowed_updates=["message"])
+        res = await tg("getUpdates", offset=offset, timeout=25, allowed_updates=["message", "callback_query"])
         if not res or not res.get("ok"):
             await asyncio.sleep(5)
             continue
         for u in res["result"]:
             offset = u["update_id"] + 1
+            if u.get("callback_query"):                             # rahbar tugmalari (limit ruxsati, pul qabuli)
+                try:
+                    await agentplus.on_callback(u["callback_query"])
+                except Exception as e:
+                    log.warning("callback: %s", e)
+                continue
             m = u.get("message") or {}
             text = (m.get("text") or "").split("@")[0].strip()
             chat = m.get("chat", {})
+            if text == "/signal":
+                try:
+                    if await agentplus.on_command(m, text):
+                        continue
+                except Exception as e:
+                    log.warning("/signal: %s", e)
             if text in ("/vozvrat", "/otkaz") and chat.get("type") != "private" and (m.get("from") or {}).get("id") in ADMIN_IDS:
                 pre = "ret" if text == "/vozvrat" else "otk"               # vozvrat / otkaz shu topikka tushadi
                 kv_set(pre + "_chat", str(chat["id"]))
@@ -1116,7 +1131,7 @@ async def h_products(request):
     if ag and request["role"] in ("admin", "sklad", "agent"):   # agent narx turi bo'yicha narxlar (zakas va vozvrat)
         ptype, prices = agent_price_map(ag)
         items = [{**p, "price": prices.get(p["id"], p["price"])} for p in items]
-        return web.json_response({"items": annotate(items), "ptype": ptype, "t": _cache["t"]})
+        return web.json_response({"items": agentplus.apply_reserved(annotate(items), request["uid"]), "ptype": ptype, "t": _cache["t"]})
     return web.json_response({"items": annotate(items), "t": _cache["t"], "stock_t": _stock["t"]})
 
 
@@ -1435,6 +1450,9 @@ async def h_order_create(request):
         total += p["price"] * qty
     if not items:
         return web.json_response({"error": "Savatdagi mahsulotlar topilmadi yoki miqdor noto'g'ri"}, status=400)
+    stop = agentplus.order_check(request, client, total, b)     # qarz limiti / muddati oshgan bo'lsa — rahbar ruxsati kerak
+    if stop is not None:
+        return stop
     skipped = len(b.get("items", [])) - len(items)
     comment = str(b.get("comment", ""))[:300]
     ddate = str(b.get("ddate", ""))[:10]
@@ -1451,6 +1469,7 @@ async def h_order_create(request):
     db.commit()
     o = row_order(db.execute("SELECT * FROM orders WHERE id=?", (cur.lastrowid,)).fetchone())
     asyncio.create_task(notify_order(o))
+    agentplus.order_done(request, o)                            # vizitga bog'lash, band qilingan tovarni bo'shatish
     add_note([a for a in ADMIN_IDS if a != request["uid"]], "order", f"Yangi zakas #{o['id']} · {o['client_name']}",
              f"{request['uname']} · {money(o['total'])} so'm", o["id"])
     return web.json_response({"ok": True, "order": o, "skipped": skipped})
@@ -2733,7 +2752,8 @@ async def nocache_mw(request: web.Request, handler):
 
 async def on_start(app):
     reindex_clients()
-    app["tasks"] = [asyncio.create_task(poll_bot()), asyncio.create_task(keepalive()), asyncio.create_task(stock_loop()), asyncio.create_task(persist.loop(DATABASE_URL, db)), asyncio.create_task(client_loop())]
+    app["tasks"] = [asyncio.create_task(poll_bot()), asyncio.create_task(keepalive()), asyncio.create_task(stock_loop()), asyncio.create_task(persist.loop(DATABASE_URL, db)), asyncio.create_task(client_loop()),
+                    asyncio.create_task(agentplus.loop())]
     r = db.execute("SELECT COUNT(*) c, MAX(updated) t FROM stock").fetchone()
     if r["c"]:
         _stock.update(rows=r["c"], t=r["t"] or 0, src="saqlangan")
@@ -2828,6 +2848,7 @@ def make_app():
         web.delete("/api/orders/{id}", h_order_delete),
         web.static("/static", BASE / "webapp"),
     ])
+    agentplus.init(sys.modules[__name__], app)
     app.on_startup.append(on_start)
 
     async def on_stop(app):                       # deploy/qayta ishga tushishda oxirgi holatni saqlab ketamiz
