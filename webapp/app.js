@@ -269,7 +269,14 @@ function setBack(fn) {
   tg.BackButton.offClick(onBack); if (fn) { tg.BackButton.show(); tg.BackButton.onClick(onBack); } else tg.BackButton.hide();
 }
 function onBack() { backFn && backFn(); }
-window.onAndroidBack = () => { const lk = document.getElementById('lock'); if (lk && !lk.classList.contains('hidden')) return false; if (backFn) { backFn(); return true; } return false; };
+/* Yuk qabul — alohida sahifa (yuk.html), ilova ustida to'liq ekranda ochiladi */
+function yukView() {
+  if ($('#yukF')) return; buzz();
+  const f = document.createElement('iframe'); f.id = 'yukF'; f.allow = 'microphone; clipboard-write; screen-wake-lock; autoplay'; f.src = '/yuk' + (DEV ? '?dev=' + encodeURIComponent(DEV) : '');
+  document.body.appendChild(f);
+}
+window.closeYuk = () => { const f = $('#yukF'); if (f) f.remove(); };
+window.onAndroidBack = () => { const yf = $('#yukF'); if (yf) { try { if (!yf.contentWindow.yukBack()) { if (yf.contentWindow.yukBusy()) toast("Avval tinglashni to'xtating"); else closeYuk(); } } catch (e) { closeYuk(); } return true; } const lk = document.getElementById('lock'); if (lk && !lk.classList.contains('hidden')) return false; if (backFn) { backFn(); return true; } return false; };
 const cartSum = () => Object.entries(S.cart).reduce((s, [id, q]) => { const p = S.products.find(p => p.id === id); return s + (p ? p.price * q : 0); }, 0);
 const cartCount = () => Object.keys(S.cart).length;
 let lastCart = '';
@@ -319,7 +326,7 @@ async function home() {
       <div class="stat"><b id="s2">0</b><small>Bugungi summa</small></div>
       <div class="stat"><b id="s3">0</b><small>Yo'lda</small></div>
     </div>
-    <button class="btn" id="newOrd" data-a>➕ Yangi zakas</button>${hasNarx() ? '<button class="btn" id="narxB" data-a>💲 Narxlar</button>' : ''}
+    <button class="btn" id="newOrd" data-a>➕ Yangi zakas</button>${S.me.admin ? '<button class="btn yukbtn" id="yukB" data-a>🚛 Yuk qabul</button>' : ''}${hasNarx() ? '<button class="btn" id="narxB" data-a>💲 Narxlar</button>' : ''}
     ${S.me.role === 'agent' ? `<div class="aq" data-a>
       <button data-v="stock"><i>📦</i><b>Ombor</b><small>Bor mahsulotlar</small></button>
       <button data-v="bal"><i>💰</i><b>Balanslar</b><small>Mijoz qarzlari</small></button>
@@ -329,6 +336,7 @@ async function home() {
     <div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>`);
   ['s1', 's2', 's3'].forEach((id, i) => { const el = $('#' + id); const v = [S.stats.n, S.stats.sum, S.stats.way][i]; el.dataset.v = 0; countTo(el, v, { dur: 900 }); });
   setTimeout(paintTabsPill, 30);
+  if ($('#yukB')) $('#yukB').onclick = yukView;
   $('#newOrd').onclick = newOrder; if ($('#narxB')) $('#narxB').onclick = () => { buzz(); narxView(); };
   $$('.aq [data-v]').forEach(b => b.onclick = () => { buzz(); ({ stock: stockView, bal: balView, stats: statsView })[b.dataset.v](); });
   if (window.AP && S.me.role === 'agent') AP.home();                    // plan, marshrut, KPI, ogohlantirishlar
@@ -698,10 +706,12 @@ async function retHome() {
   clearTimer(); setBack(null); updateCartBar(false); setDock('home'); banner && banner.setProgress(null); useMode('ret');
   S.stab = S.stab || 'ret';
   render(`
+    <button class="btn yukbtn" id="yukB" data-a>🚛 Yuk qabul</button>
     <div class="sk2" data-a><button class="btn retbtn" id="rnew">↩️ Vozvrat</button><button class="btn otkbtn" id="onew">🚫 Otkaz zakas</button></div>
     <div id="inbox" data-a></div>
     <div class="tabs" data-a><i class="pill"></i><div class="tab ${S.stab === 'ret' ? 'on' : ''}" data-t="ret">Vozvratlar</div><div class="tab ${S.stab === 'otk' ? 'on' : ''}" data-t="otk">Otkazlar</div></div>
     <div id="list"><div class="sk"></div><div class="sk"></div></div>`);
+  $('#yukB').onclick = yukView;
   $('#rnew').onclick = () => { S.ret = { agent: '', client: '', ptype: '', photos: [], comment: '' }; retNew(); }; $('#onew').onclick = () => { S.otk = null; otkNew(); };
   let isig = '';
   const inbox = async () => {                       // ekspeditordan kelgan, qabul kutayotgan vozvrat va otkazlar

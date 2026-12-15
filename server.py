@@ -23,6 +23,7 @@ from urllib.parse import parse_qsl, urljoin
 import aiohttp
 from aiohttp import web
 
+import yukqabul                                    # yuk qabul: ovoz bilan yozish, nakladnoy bilan solishtirish
 import agentplus                                   # agent bo'limlari: vizit, marshrut, plan, limit, pul topshirish ...
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -2849,6 +2850,7 @@ def make_app():
         web.static("/static", BASE / "webapp"),
     ])
     agentplus.init(sys.modules[__name__], app)
+    yukqabul.init(sys.modules[__name__], app)
     app.on_startup.append(on_start)
 
     async def on_stop(app):                       # deploy/qayta ishga tushishda oxirgi holatni saqlab ketamiz
