@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -38,6 +39,9 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> filePicker;
     private ActivityResultLauncher<String> camPerm;
     private PermissionRequest pendingPerm;
+    private ActivityResultLauncher<String[]> geoPerm;
+    private GeolocationPermissions.Callback geoCb;
+    private String geoOrigin;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -52,6 +56,7 @@ public class MainActivity extends AppCompatActivity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);                    // agent vizitida GPS (soxta vizitdan himoya)
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setUserAgentString(s.getUserAgentString() + " MeatCityApp/1.0");
@@ -82,7 +87,28 @@ public class MainActivity extends AppCompatActivity {
             else pendingPerm.deny();
             pendingPerm = null;
         });
+        geoPerm = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), res -> {
+            if (geoCb == null) return;
+            boolean ok = Boolean.TRUE.equals(res.get(Manifest.permission.ACCESS_FINE_LOCATION)) || Boolean.TRUE.equals(res.get(Manifest.permission.ACCESS_COARSE_LOCATION));
+            geoCb.invoke(geoOrigin, ok, false);
+            geoCb = null;
+        });
         web.setWebChromeClient(new WebChromeClient() {
+            // agent vizitida joylashuv: faqat o'z saytimizga, telefon ruxsati bilan
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                String host = Uri.parse(BuildConfig.APP_URL).getHost();
+                if (host == null || origin == null || !host.equals(Uri.parse(origin).getHost())) { callback.invoke(origin, false, false); return; }
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    if (geoCb != null) geoCb.invoke(geoOrigin, false, false);
+                    geoCb = callback; geoOrigin = origin;
+                    geoPerm.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
+                }
+            }
+
             // vozvrat foto tasdig'i: sahifa ichidagi kamera (faqat o'z saytimizga ruxsat)
             @Override
             public void onPermissionRequest(final PermissionRequest req) {
