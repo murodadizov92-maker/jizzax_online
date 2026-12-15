@@ -28,7 +28,7 @@ CLAUDE_MODEL = os.getenv("YQ_CLAUDE_MODEL", "claude-haiku-5-5")
 DAY_LIMIT = int(os.getenv("YQ_DAY_LIMIT", "3000"))          # bir kunda AI so'rovlari (xarajat nazorati)
 GEMINI_URL = os.getenv("YQ_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models/")
 CLAUDE_URL = os.getenv("YQ_CLAUDE_URL", "https://api.anthropic.com/v1/messages")
-KINDS = {"load", "doc", "line", "entry", "say", "spec", "nb"}
+KINDS = {"load", "doc", "line", "entry", "say", "spec", "nb", "prod", "alias"}
 RID = re.compile(r"^[A-Za-z0-9]{2,40}$")
 _use = {"day": 0, "n": 0}
 
@@ -201,7 +201,7 @@ async def h_stt(request):
     if not GEMINI_KEY:
         raise AIError("unavailable", "Ovozni o'qish kaliti qo'yilmagan")
     spend()
-    names = [str(n)[:60] for n in (b.get("names") or [])[:80]]
+    names = [str(n)[:60] for n in (b.get("names") or [])[:140]]
     words = ", ".join(dict.fromkeys(["қоп", "каробка", "кило", "дона", "ичидаги", "биттаси", "Хумо", "Хислат", "Эзоз", "Шедевр", "Для Завтрака", "тико", "Докторская", "Чесночний", *names]))
     text = await gemini(STT_MODEL, [{"text": STT + words}, {"inline_data": {"mime_type": "audio/wav", "data": b["audio"]}}], timeout=25)
     text = re.sub(r"\s+", " ", text).strip(" \"'«»")
