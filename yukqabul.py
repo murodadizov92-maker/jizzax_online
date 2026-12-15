@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import re
+import sqlite3
 
 import aiohttp
 from aiohttp import web
@@ -52,7 +53,13 @@ def allowed(h):
         if request["role"] not in ("admin", "sklad"):
             return web.json_response({"error": "Yuk qabul faqat admin va skladchi uchun"}, status=403)
         try:
-            return await h(request)
+            try:
+                return await h(request)
+            except sqlite3.OperationalError as e:           # baza eski nusxadan tiklangan bo'lsa jadval yo'q bo'lishi mumkin
+                if "no such table" not in str(e):
+                    raise
+                schema()
+                return await h(request)
         except AIError as e:
             return web.json_response({"error": str(e), "code": e.code}, status=429 if e.code == "rate_limited" else 502)
     return inner
