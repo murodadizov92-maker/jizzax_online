@@ -257,12 +257,13 @@ const btok=new Set(['хумо','хислат','эзоз','динар','ифор'
 // own names: a run of words the user taught is replaced by one token "@alias id"
 const aw=a=>a.w||[],wsame=(x,y)=>x===y||!(x in NUM)&&!(y in NUM)&&!/\d/.test(x+y)&&same(x,y);
 function own(w){const L=all('alias').sort((a,b)=>aw(b).length-aw(a).length||b.at-a.at);for(const eq of[(x,y)=>x===y,wsame])for(const a of L){const n=aw(a).length;if(!n)continue;for(let i=0;i+n<=w.length;i++)if(aw(a).every((x,j)=>w[i+j][0]!=='@'&&eq(x,w[i+j])))return[...own(w.slice(0,i)),'@'+a.id,...own(w.slice(i+n))]}return w}
-const ftok=n=>no(String(n).replace(/[пв]\s*\/\s*к/gi,' ')).split(' ').filter(w=>w&&!/^\d/.test(w)&&!SKIP.has(w)&&!/^(кг|гр|г)$/.test(w)).sort().join(' ');
+const ftok=n=>no(String(n).replace(/(^|[\s.,])[пвт]\s*[\/\\]\s*[кус](?=$|[\s.,])/gi,' ')).split(' ').filter(w=>w&&!/^\d/.test(w)&&!SKIP.has(w)&&!/^(кг|гр|г|шт|в)$/.test(w)).sort().join(' ');
 const sizeOf=n=>(no(n).match(/\d+(_\d+)?/g)||[]).join(' ').replace(/_/g,'.');
 function target(P,a){let i=P.findIndex(p=>p.k===key(a.name,a.unit));if(i>=0)return i;const T=ftok(a.name),m=P.map((p,j)=>j).filter(j=>ftok(P[j].name)===T),z=m.filter(j=>sizeOf(P[j].name)===sizeOf(a.name));
  if(z.length===1)return z[0];if(!z.length&&m.length===1)return m[0];P.push({k:key(a.name,a.unit),name:a.name,unit:a.unit,qty:0,en:[],un:[],virt:true});return P.length-1}
+const glue=x=>{const m=x.match(/^(.+?)(та)?(коп|кок|копи|(?:каробка|коробка)\S*)$/);return m&&m[1]in NUM?[m[1],m[3]==='кок'?'коп':m[3]]:[x]};
 // text -> symbols: N number, T bag/box, B "inside one / one of them", K kilo, G gram, D pieces, W word
-function lex(t){const w=own(no(t).split(' ').filter(Boolean)).flatMap(x=>x[0]==='@'?[x]:(AL[x]||x).split(' ')),o=[];
+function lex(t){const w=own(no(t).split(' ').filter(Boolean).flatMap(glue)).flatMap(x=>x[0]==='@'?[x]:(AL[x]||x).split(' ')),o=[];
  for(let i=0;i<w.length;i++){let x=w[i];if(x[0]==='@'){o.push({s:'W',v:x});continue}const bare=x.replace(/(та|талик|лик)$/,''),n=NUM[x]??NUM[bare]??(/^\d+(_\d+)?(та)?$/.test(x)?+x.replace('та','').replace('_','.'):null);
   if(n!=null){let tot=0,c=n;if(n in{100:1,1000:1})c=n;let k=i+1,prev=n,dig=/\d/.test(x);while(!dig&&k<w.length){const b=w[k].replace(/(та|талик|лик)$/,''),m=NUM[w[k]]??NUM[b];if(m==null||/та$/.test(w[k-1])&&NUM[w[k-1]]==null)break;if(m===100&&c<10)c*=100;else if(m===1000){tot+=c*1000;c=0}else if(m<prev&&(prev>=100||prev>=10&&m<10))c+=m;else break;prev=m;k++}o.push({s:'N',v:tot+c});i=k-1;continue}
   if(/^(коп|копи|копда|копта|копини|копнинг|мешок|мешк\S*)$/.test(x)){o.push({s:'T',v:'qop',own:/копи|копда/.test(x)});continue}
