@@ -112,6 +112,17 @@ try:
     check("ruxsat bilan zakas o'tdi", st == 200, (st, d))
     st, d = req("/api/ap/home", user=50)
     check("bosh sahifa zakasdan keyin", st == 200, (st, d))
+    print("Baza nusxadan tiklangan holat (ap_* jadvallar yo'q):")
+    c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('astats:Агент А', ?)", (json.dumps({"t": int(time.time()), "month": [{"cat": "x", "sum": "1 200 000"}, "buzuq"]}),))
+    for t in [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'ap_%'")]:
+        c.execute("DROP TABLE " + t)
+    c.commit()
+    st, d = req("/api/products", user=50)
+    check("agentga mahsulotlar baribir chiqadi", st == 200, (st, str(d)[:200]))
+    st, d = req("/api/ap/admin", user=1)
+    check("Agentlar sahifasi tiklanadi", st == 200 and len(d.get("agents", [])) > 0, (st, d))
+    st, d = req("/api/orders", {"client_id": c1, "items": [{"id": pid, "qty": 1}], "override_id": 999}, user=50)
+    check("zakas tekshiruvi ishlaydi", st in (200, 409), (st, d))
     st, d = req("/health")
     check("server ishlayapti", st == 200)
 finally:

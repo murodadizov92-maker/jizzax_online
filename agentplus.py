@@ -14,6 +14,7 @@ import logging
 import math
 import os
 import re
+import sqlite3
 import time
 from datetime import datetime, timedelta
 
@@ -322,7 +323,7 @@ def plan_fact(agent, mk) -> float:
         except Exception:
             st = {}
         if st.get("t") and int(st["t"]) >= m0:                  # Jarvis (Sales Doctor) shu oy savdosi + undan keyingi ilova zakaslari
-            base = sum(float(c.get("sum") or 0) for c in st.get("month") or [])
+            base = sum(num(c.get("sum")) for c in st.get("month") or [] if isinstance(c, dict))
             t0 = int(st["t"])
     r = db().execute("SELECT COALESCE(SUM(total),0) s FROM orders WHERE created>? AND created<? AND status!='cancelled' "
                      "AND client_id IN (SELECT id FROM clients WHERE agent=?)", (t0, m1, agent)).fetchone()
@@ -330,6 +331,17 @@ def plan_fact(agent, mk) -> float:
 
 
 def kpi(agent, mk) -> dict:
+    try:
+        return _kpi(agent, mk)
+    except sqlite3.OperationalError:
+        raise
+    except Exception as e:                       # bitta agentning g'alati ma'lumoti butun sahifani buzmasin
+        log.exception("kpi %s: %s", agent, e)
+        return {"agent": agent, "plan": 0, "fact": 0, "plan_pct": None, "clients": 0, "akb": 0, "akb_pct": 0, "visits": 0,
+                "with_order": 0, "strike": 0, "ps": None, "points": 0, "bonus": None, "bonus_note": "", "error": True}
+
+
+def _kpi(agent, mk) -> dict:
     m0, m1 = month_start(mk), month_end(mk)
     n_cl = db().execute("SELECT COUNT(*) c FROM clients WHERE agent=?", (agent,)).fetchone()["c"]
     akb = db().execute("SELECT COUNT(DISTINCT client_id) c FROM orders WHERE created>=? AND created<? AND status!='cancelled' "
@@ -962,48 +974,91 @@ async def loop():
             log.warning("agentplus loop: %s", e)
 
 
+# ---------------------------------------------------------------- himoya: baza nusxadan tiklansa ap_* jadvallar yo'qolishi mumkin
+def _missing(e) -> bool:
+    return isinstance(e, sqlite3.OperationalError) and ("no such table" in str(e) or "no such column" in str(e))
+
+
+def guard(h):
+    """Handler: jadval/ustun yo'q bo'lsa — schema() qayta yaratadi va bir marta qayta urinadi."""
+    async def w(request):
+        try:
+            return await h(request)
+        except sqlite3.OperationalError as e:
+            if not _missing(e):
+                raise
+            log.warning("agentplus: %s — jadvallar qayta yaratildi", e)
+            schema()
+            return await h(request)
+    w.__name__ = h.__name__
+    return w
+
+
+def safe_hook(fallback):
+    """server.py ichidagi ulanishlar: agent bo'limidagi xato asosiy ishni (zakas, mahsulotlar) hech qachon to'xtatmasin."""
+    def deco(f):
+        def w(*a, **k):
+            try:
+                return f(*a, **k)
+            except Exception as e:
+                if _missing(e):
+                    try:
+                        schema()
+                        return f(*a, **k)
+                    except Exception as e2:
+                        e = e2
+                log.exception("agentplus %s: %s", f.__name__, e)
+                return fallback(*a, **k)
+        w.__name__ = f.__name__
+        return w
+    return deco
+
+
 # ---------------------------------------------------------------- ulash
 def init(mod, app):
-    global S
+    global S, order_check, order_done, apply_reserved
     S = mod
     schema()
+    order_check = safe_hook(lambda *a, **k: None)(order_check)
+    order_done = safe_hook(lambda *a, **k: None)(order_done)
+    apply_reserved = safe_hook(lambda items, uid: items)(apply_reserved)
     app.add_routes([
-        web.get("/api/ap/home", h_home),
-        web.get("/api/ap/rating", h_rating),
-        web.get("/api/ap/route", h_route),
-        web.post("/api/ap/route", h_route),
-        web.get("/api/ap/route/suggest", h_route_suggest),
-        web.post("/api/ap/visit", h_visit_open),
-        web.post("/api/ap/visit/{id:\d+}/close", h_visit_close),
-        web.get("/api/ap/visits", h_visits),
-        web.get("/api/ap/client/{id:\d+}", h_client_card),
-        web.post("/api/ap/client/{id:\d+}/loc", h_client_loc),
-        web.post("/api/ap/client/{id:\d+}/limit", h_client_limit),
-        web.get("/api/ap/debt_ages", h_debt_ages),
-        web.get("/api/ap/suggest", h_suggest),
-        web.get("/api/ap/promos", h_promos),
-        web.post("/api/ap/promos", h_promos),
-        web.post("/api/ap/reserve", h_reserve),
-        web.post("/api/ap/reserve/clear", h_reserve_clear),
-        web.get("/api/ap/override", h_override),
-        web.post("/api/ap/override", h_override),
-        web.get("/api/ap/override/{id:\d+}", h_override_get),
-        web.post("/api/ap/override/{id:\d+}/decide", h_override_decide),
-        web.get("/api/ap/expiry", h_expiry),
-        web.post("/api/ap/expiry", h_expiry),
-        web.post("/api/ap/expiry/{id:\d+}/done", h_expiry_done),
-        web.get("/api/ap/comp", h_comp),
-        web.post("/api/ap/comp", h_comp),
-        web.get("/api/ap/promises", h_promises),
-        web.post("/api/ap/promises", h_promises),
-        web.post("/api/ap/promises/{id:\d+}", h_promise_set),
-        web.get("/api/ap/cash", h_cash),
-        web.post("/api/ap/cash", h_cash),
-        web.get("/api/ap/handover", h_handover),
-        web.post("/api/ap/handover", h_handover),
-        web.post("/api/ap/handover/{id:\d+}/decide", h_handover_decide),
-        web.get("/api/ap/admin", h_admin),
-        web.post("/api/ap/admin", h_admin),
-        web.get("/api/ap/admin/clients", h_admin_clients),
-        web.get("/api/ap/photo/{pid}.jpg", h_photo),
+        web.get("/api/ap/home", guard(h_home)),
+        web.get("/api/ap/rating", guard(h_rating)),
+        web.get("/api/ap/route", guard(h_route)),
+        web.post("/api/ap/route", guard(h_route)),
+        web.get("/api/ap/route/suggest", guard(h_route_suggest)),
+        web.post("/api/ap/visit", guard(h_visit_open)),
+        web.post("/api/ap/visit/{id:\d+}/close", guard(h_visit_close)),
+        web.get("/api/ap/visits", guard(h_visits)),
+        web.get("/api/ap/client/{id:\d+}", guard(h_client_card)),
+        web.post("/api/ap/client/{id:\d+}/loc", guard(h_client_loc)),
+        web.post("/api/ap/client/{id:\d+}/limit", guard(h_client_limit)),
+        web.get("/api/ap/debt_ages", guard(h_debt_ages)),
+        web.get("/api/ap/suggest", guard(h_suggest)),
+        web.get("/api/ap/promos", guard(h_promos)),
+        web.post("/api/ap/promos", guard(h_promos)),
+        web.post("/api/ap/reserve", guard(h_reserve)),
+        web.post("/api/ap/reserve/clear", guard(h_reserve_clear)),
+        web.get("/api/ap/override", guard(h_override)),
+        web.post("/api/ap/override", guard(h_override)),
+        web.get("/api/ap/override/{id:\d+}", guard(h_override_get)),
+        web.post("/api/ap/override/{id:\d+}/decide", guard(h_override_decide)),
+        web.get("/api/ap/expiry", guard(h_expiry)),
+        web.post("/api/ap/expiry", guard(h_expiry)),
+        web.post("/api/ap/expiry/{id:\d+}/done", guard(h_expiry_done)),
+        web.get("/api/ap/comp", guard(h_comp)),
+        web.post("/api/ap/comp", guard(h_comp)),
+        web.get("/api/ap/promises", guard(h_promises)),
+        web.post("/api/ap/promises", guard(h_promises)),
+        web.post("/api/ap/promises/{id:\d+}", guard(h_promise_set)),
+        web.get("/api/ap/cash", guard(h_cash)),
+        web.post("/api/ap/cash", guard(h_cash)),
+        web.get("/api/ap/handover", guard(h_handover)),
+        web.post("/api/ap/handover", guard(h_handover)),
+        web.post("/api/ap/handover/{id:\d+}/decide", guard(h_handover_decide)),
+        web.get("/api/ap/admin", guard(h_admin)),
+        web.post("/api/ap/admin", guard(h_admin)),
+        web.get("/api/ap/admin/clients", guard(h_admin_clients)),
+        web.get("/api/ap/photo/{pid}.jpg", guard(h_photo)),
     ])
