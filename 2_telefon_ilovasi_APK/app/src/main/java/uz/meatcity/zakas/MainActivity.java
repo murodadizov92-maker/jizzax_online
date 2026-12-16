@@ -90,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
 
         filePicker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (fileCallback == null) return;
-            Uri[] res = WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), result.getData());
+            Uri[] res = pickedFiles(result.getResultCode(), result.getData());
             fileCallback.onReceiveValue(res);
             fileCallback = null;
         });
@@ -145,7 +145,12 @@ public class MainActivity extends AppCompatActivity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 try {
-                    filePicker.launch(params.createIntent());
+                    Intent i = params.createIntent();
+                    boolean images = false;
+                    for (String t : params.getAcceptTypes()) if (t != null && t.startsWith("image/")) images = true;
+                    if (images) i.setType("image/*");
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    filePicker.launch(i);
                 } catch (ActivityNotFoundException e) {
                     fileCallback = null;
                     return false;
@@ -174,6 +179,17 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(BuildConfig.APP_URL);
+    }
+
+    /** Tanlangan rasmlar: bir nechta bo'lsa ClipData ichida keladi (parseResult ularni tashlab yuboradi). */
+    private static Uri[] pickedFiles(int code, Intent data) {
+        if (code != RESULT_OK || data == null) return null;
+        if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+            Uri[] out = new Uri[data.getClipData().getItemCount()];
+            for (int i = 0; i < out.length; i++) out[i] = data.getClipData().getItemAt(i).getUri();
+            return out;
+        }
+        return data.getData() == null ? null : new Uri[]{data.getData()};
     }
 
     private boolean has(String perm) {
@@ -269,6 +285,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private class Bridge {
+        /** Sahifa shu metod borligidan bir nechta rasm tanlash ishlashini biladi. */
+        @JavascriptInterface
+        public boolean multiPick() { return true; }
+
         /** Quloqchin mikrofoniga o'tish (tinglashdan oldin). */
         @JavascriptInterface
         public void audioRoute() { runOnUiThread(() -> routeHeadset(true)); }

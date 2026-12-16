@@ -10,8 +10,8 @@ android {
         applicationId 'uz.meatcity.zakas'
         minSdk 23
         targetSdk 34
-        versionCode 10
-        versionName '2.0'
+        versionCode 11
+        versionName '2.1'
         // Ilova ochadigan sayt manzili (Render)
         buildConfigField 'String', 'APP_URL', '"https://jizzax-online.onrender.com/"'
     }

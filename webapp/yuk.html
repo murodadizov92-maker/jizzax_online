@@ -360,6 +360,7 @@ Object.assign(A,{mic,wipe:()=>{if(Date.now()>wipeT){wipeT=Date.now()+6000;$('wip
  db=await c.use('db');if(!db){clearTimeout(t);go();return}
  db.collection('recs').onSnapshot(s=>{if(merge(s)){keep();render()}if(!s.metadata?.fromCache||s.docs.length){clearTimeout(t);go()}flush()},x=>{console.warn(x);clearTimeout(t);go()})})();
 addEventListener('online',flush);
+if(window.AndroidApp&&!AndroidApp.multiPick)for(const i of['file','nbf','pf']){$(i).multiple=false;$(i).accept='image/*'}
 YQ.names=()=>[...new Set([...all('alias').slice(-60).map(a=>a.text),...products().map(p=>p.name)])];YQ.problem=t=>{$('prob').textContent=t};$('bk').onclick=()=>{if(mode!=='idle'){want=false;dic.stop()}YQ.back()};$('vo').onchange=()=>YQ.setVoice($('vo').checked);
 window.yukBack=()=>{if($('dlg').open){close();return true}if(tab!=='yoz'){tab='yoz';render();return true}return false};window.yukBusy=()=>mode!=='idle';render();
 }</script></body></html>
