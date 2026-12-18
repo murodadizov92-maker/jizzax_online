@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#C8102E">
 <title>Meat City - Jizzax onlayn katalogi</title>
 <meta property="og:title" content="Meat City - Jizzax onlayn katalogi">
@@ -20,7 +20,7 @@
 :root{--red:#C8102E;--red2:#9E0B22;--ink:#1A1626;--mut:#8A8597;--line:#EEE7E1;--bg:#FAF7F4;--card:#fff;--ease:cubic-bezier(.2,.9,.2,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{min-height:100vh;padding-bottom:96px}
+body{min-height:100vh;padding-bottom:96px;touch-action:pan-x pan-y}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hero{position:relative;background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 54px;overflow:hidden}
 .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}
@@ -30,9 +30,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .back{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:none;align-items:center;justify-content:center}
 .back svg{width:20px;height:20px}
 .in .back{display:flex}
-.logo{height:42px;width:auto;background:#fff;border-radius:12px;padding:4px 8px}
-.hero h1{position:relative;z-index:1;margin:16px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.3px}
-.hero p{position:relative;z-index:1;margin:0;opacity:.85;font-size:14px}
+.brand{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;margin:2px auto 0;width:max-content}
+.coinbox{width:124px;height:96px;perspective:700px;display:flex;align-items:center;justify-content:center;position:relative}
+.coinbox::after{content:"";position:absolute;bottom:-4px;left:50%;width:84px;height:12px;margin-left:-42px;border-radius:50%;background:rgba(60,0,10,.35);filter:blur(4px);animation:kShadow 4s ease-in-out infinite}
+.coin{position:relative;width:118px;height:88px;transform-style:preserve-3d;animation:kSpin 4s cubic-bezier(.45,.05,.55,.95) infinite}
+.coin img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 8px 14px rgba(60,0,10,.45))}
+.coin img.bk{transform:rotateY(180deg)}
+@keyframes kSpin{0%{transform:rotateY(0) translateY(0)}35%{transform:rotateY(0) translateY(-4px)}65%{transform:rotateY(360deg) translateY(-4px)}100%{transform:rotateY(360deg) translateY(0)}}
+@keyframes kShadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.55);opacity:.6}}
+.bname{margin-top:8px;font-size:22px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#fff}
+.hero-top .back{position:absolute;left:0;top:0}
+.hero-top{justify-content:center}
+.hero h1{position:relative;z-index:1;text-align:center;margin:14px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.3px}
+.hero p{position:relative;z-index:1;text-align:center;margin:0;opacity:.85;font-size:14px}
 .snow{position:absolute;inset:0;pointer-events:none}
 .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.55;animation:fall linear infinite}
 @keyframes fall{to{transform:translate3d(20px,230px,0)}}
@@ -55,7 +65,7 @@ main{padding:6px 12px 0;max-width:900px;margin:0 auto}
 .p:active{transform:scale(.97)}
 @keyframes up{to{opacity:1;transform:none}}
 .ph{aspect-ratio:1/1;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.ph img{width:100%;height:100%;object-fit:contain;transition:transform .4s var(--ease)}
+.ph img{width:100%;height:100%;object-fit:contain;transition:transform .4s var(--ease);filter:contrast(1.06) saturate(1.12) brightness(1.02);image-rendering:-webkit-optimize-contrast}
 .ph .no{font-size:34px;font-weight:800;color:#E9D9D3}
 .p b{display:block;margin:8px 4px 4px;font-size:14px;font-weight:700;line-height:1.3}
 .empty{text-align:center;color:var(--mut);padding:50px 20px}
@@ -73,8 +83,14 @@ main{padding:6px 12px 0;max-width:900px;margin:0 auto}
 .prog{display:flex;gap:4px;padding:0 14px}
 .prog i{flex:1;height:3px;border-radius:3px;background:#EFE8E3}
 .prog i.on{background:var(--red)}
-.vimg{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden;touch-action:pan-y}
-.vimg img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .35s var(--ease),opacity .35s}
+.vimg{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden;touch-action:none;cursor:zoom-in}
+.vimg.zoomed{cursor:grab}
+.vimg img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .3s var(--ease),opacity .35s;transform-origin:center;will-change:transform;filter:contrast(1.06) saturate(1.12) brightness(1.02);user-select:none;-webkit-user-drag:none}
+.vimg img.live{transition:none}
+.zbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:rgba(26,22,38,.85);color:#fff;border-radius:999px;padding:4px;z-index:2}
+.zbar button{width:40px;height:40px;border-radius:50%;font-size:22px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
+.zbar span{min-width:52px;text-align:center;font-weight:700;font-size:14px}
+.zhint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(26,22,38,.75);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;white-space:nowrap;transition:opacity .5s;pointer-events:none}
 .vimg .no{font-size:80px;font-weight:800;color:#E9D9D3}
 .vinfo{padding:6px 22px calc(22px + env(safe-area-inset-bottom))}
 .vinfo small{color:var(--red);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
@@ -84,7 +100,7 @@ main{padding:6px 12px 0;max-width:900px;margin:0 auto}
 .vnav button svg{width:18px;height:18px}
 .toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;transition:transform .35s var(--ease)}
 .toast.on{transform:translate(-50%,0)}
-@media(prefers-reduced-motion:reduce){.p,.snow i{animation:none;opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.p,.snow i,.coin,.coinbox::after{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -92,7 +108,7 @@ main{padding:6px 12px 0;max-width:900px;margin:0 auto}
   <div class="snow" id="snow"></div>
   <div class="hero-top">
     <button class="back" id="back" aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <img class="logo" src="/static/logo.png" alt="MeatCity">
+    <div class="brand"><div class="coinbox"><div class="coin"><img src="/static/logo.png" alt="Meat City"><img src="/static/logo.png" alt="" aria-hidden="true" class="bk"></div></div><div class="bname">Meat City</div></div>
   </div>
   <h1>Mahsulotlar katalogi</h1>
   <p id="sub">Yuklanmoqda…</p>
@@ -163,7 +179,9 @@ function open(i) { vi = i; paint(); $('#view').classList.add('on'); history.push
 function close() { $('#view').classList.remove('on'); }
 function paint(dir) {
   const p = cur[vi]; if (!p) return;
-  $('#vimg').innerHTML = photo(p);
+  $('#vimg').innerHTML = photo(p) + (p.img ? `<div class="zbar"><button id="zm" aria-label="Uzoqlashtirish">−</button><span id="zv">100%</span><button id="zp" aria-label="Yaqinlashtirish">+</button></div>${hintShown ? '' : '<div class="zhint" id="zh">2 barmoq bilan kattalashtiring yoki 2 marta bosing</div>'}` : '');
+  Z.reset(); bindZoomButtons();
+  if (!hintShown && p.img) { hintShown = true; setTimeout(() => { const h = $('#zh'); if (h) h.style.opacity = 0; }, 2600); }
   const im = $('#vimg img'); if (im && dir) { im.style.transform = `translateX(${dir * 40}px)`; im.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { im.style.transform = ''; im.style.opacity = 1; })); }
   $('#vcat').textContent = p.cat; $('#vname').textContent = p.name;
   $('#vcount').textContent = `${vi + 1} / ${cur.length}`;
@@ -175,9 +193,41 @@ $('#vprev').onclick = () => step(-1); $('#vnext').onclick = () => step(1);
 $('#vx').onclick = () => history.back();
 addEventListener('popstate', close);
 addEventListener('keydown', e => { if (!$('#view').classList.contains('on')) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') history.back(); });
-let sx = 0, sy = 0;
-$('#vimg').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-$('#vimg').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1); else if (dy > 90) history.back(); });
+// ---- Yaqinlashtirish: 2 barmoq (pinch), 2 marta bosish, +/− tugmalari, kattalashganda surish; 1x da surish = keyingi rasm
+let hintShown = false;
+const Z = { z: 1, x: 0, y: 0, MAX: 5,
+  img() { return $('#vimg img'); },
+  apply(live) { const im = this.img(); if (!im) return; im.classList.toggle('live', !!live);
+    im.style.transform = `translate(${this.x}px,${this.y}px) scale(${this.z})`; $('#vimg').classList.toggle('zoomed', this.z > 1.01);
+    const v = $('#zv'); if (v) v.textContent = Math.round(this.z * 100) + '%'; },
+  clamp() { const im = this.img(); if (!im) return; this.z = Math.min(this.MAX, Math.max(1, this.z));
+    const bx = im.offsetWidth * (this.z - 1) / 2, by = im.offsetHeight * (this.z - 1) / 2;
+    this.x = Math.min(bx, Math.max(-bx, this.x)); this.y = Math.min(by, Math.max(-by, this.y)); if (this.z === 1) { this.x = 0; this.y = 0; } },
+  to(z, cx, cy) { const im = this.img(); if (!im) return; const r = im.getBoundingClientRect(), ox = (cx ?? r.left + r.width / 2) - (r.left + r.width / 2), oy = (cy ?? r.top + r.height / 2) - (r.top + r.height / 2);
+    const k = Math.min(this.MAX, Math.max(1, z)) / this.z; this.x = (this.x - ox) * k + ox; this.y = (this.y - oy) * k + oy; this.z *= k; this.clamp(); this.apply(); },
+  reset() { this.z = 1; this.x = 0; this.y = 0; this.apply(); } };
+function bindZoomButtons() { const p = $('#zp'), m = $('#zm');
+  if (p) p.onclick = e => { e.stopPropagation(); Z.to(Z.z * 1.6); }; if (m) m.onclick = e => { e.stopPropagation(); Z.to(Z.z / 1.6); }; }
+const PT = new Map(); let g = null, lastTap = 0;
+const vim = $('#vimg');
+vim.addEventListener('pointerdown', e => { if (e.target.closest('.zbar')) return; vim.setPointerCapture(e.pointerId); PT.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const ps = [...PT.values()];
+  if (ps.length === 2) g = { pinch: true, d0: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), z0: Z.z, x0: Z.x, y0: Z.y, mx: (ps[0].x + ps[1].x) / 2, my: (ps[0].y + ps[1].y) / 2 };
+  else g = { sx: e.clientX, sy: e.clientY, x0: Z.x, y0: Z.y, t: Date.now() }; });
+vim.addEventListener('pointermove', e => { if (!PT.has(e.pointerId) || !g) return; PT.set(e.pointerId, { x: e.clientX, y: e.clientY }); const ps = [...PT.values()];
+  if (g.pinch && ps.length === 2) { const d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), im = Z.img(); if (!im) return;
+    const r0 = im.parentElement.getBoundingClientRect(), cx = g.mx - (r0.left + r0.width / 2), cy = g.my - (r0.top + r0.height / 2);
+    const nz = Math.min(Z.MAX, Math.max(1, g.z0 * d / g.d0)), k = nz / g.z0;
+    Z.z = nz; Z.x = (g.x0 - cx) * k + cx; Z.y = (g.y0 - cy) * k + cy; Z.clamp(); Z.apply(true); }
+  else if (!g.pinch && Z.z > 1.01) { Z.x = g.x0 + e.clientX - g.sx; Z.y = g.y0 + e.clientY - g.sy; Z.clamp(); Z.apply(true); } });
+const up = e => { if (!PT.has(e.pointerId)) return; PT.delete(e.pointerId); if (!g) return;
+  if (g.pinch) { if (PT.size === 0) { g = null; Z.apply(); } else { const [p] = [...PT.values()]; g = { sx: p.x, sy: p.y, x0: Z.x, y0: Z.y, t: 0 }; } return; }
+  const dx = e.clientX - g.sx, dy = e.clientY - g.sy, quick = Date.now() - g.t < 300 && Math.hypot(dx, dy) < 10;
+  if (quick) { const now = Date.now(); if (now - lastTap < 320) { Z.z > 1.01 ? Z.reset() : Z.to(2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = now; }
+  else if (Z.z <= 1.01) { if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1); else if (dy > 90) history.back(); }
+  Z.apply(); g = null; };
+vim.addEventListener('pointerup', up); vim.addEventListener('pointercancel', up);
+vim.addEventListener('wheel', e => { e.preventDefault(); Z.to(Z.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
 
 let qt; $('#q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value; draw(); }, 120); };
 
@@ -209,6 +259,8 @@ $('#share').onclick = shareKatalog;
     $('#list').innerHTML = `<div class="empty">Katalog yuklanmadi. Internetni tekshirib, qayta oching.<br><br><button class="chip on" onclick="location.reload()">Qayta urinish</button></div>`;
   }
 })();
+// iOS Safari: sahifaning o'zini 2 barmoq bilan kattalashtirishni to'xtatish (mahsulot rasmi bundan mustasno)
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (!e.target.closest || !e.target.closest('#vimg')) e.preventDefault(); }, { passive: false }));
 </script>
 </body>
 </html>

@@ -2727,9 +2727,8 @@ async def h_katalog(request):
 
 
 async def h_katalog_demo(request):
-    """Katalogning sinov varianti (yaqinlashtirish va o'lcham tanlash) — asosiy /katalog'ga tegmaydi."""
-    html = (BASE / "webapp" / "katalog_demo.html").read_text("utf-8")
-    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
+    """Sinov sahifasi asosiy katalogga qo'shildi — eski havola /katalog'ga yo'naltiriladi."""
+    raise web.HTTPFound("/katalog")
 
 
 KAT_TITLE = "Meat City - Jizzax onlayn katalogi"
