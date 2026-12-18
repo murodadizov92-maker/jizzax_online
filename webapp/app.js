@@ -316,6 +316,26 @@ function paintTabsPill() {
   const t = $('.tabs'); if (!t) return; const on = $('.tab.on', t), p = $('.pill', t);
   p.style.left = on.offsetLeft + 'px'; p.style.width = on.offsetWidth + 'px';
 }
+// Katalog: ilova ichida ustma-ust oyna (ilova qayta yuklanmaydi, PIN/intro qayta so'ralmaydi)
+function openKatalog() {
+  if ($('#katFrame')) return;
+  const f = document.createElement('iframe');
+  f.id = 'katFrame'; f.src = '/katalog?in=1'; f.allow = 'web-share; clipboard-write';
+  f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#FAF7F4';
+  document.body.appendChild(f);
+}
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.kat === 'close') { const f = $('#katFrame'); if (f) f.remove(); }
+  if (e.data.kat === 'share') {
+    const url = 'https://t.me/share/url?url=' + encodeURIComponent(e.data.url) + '&text=' + encodeURIComponent(e.data.text || '');
+    if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(url);
+    else if (navigator.share) navigator.share({ title: 'MeatCity katalog', text: e.data.text, url: e.data.url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(e.data.url).then(() => toast('Havola nusxalandi — mijozga yuboring'), () => window.open(url, '_blank'));
+    else window.open(url, '_blank');
+  }
+});
+
 async function home() {
   if (S.me.role === 'sklad') return retHome();
   if (S.me.role === 'eksp') return ekspHome();
@@ -327,6 +347,7 @@ async function home() {
       <div class="stat"><b id="s3">0</b><small>Yo'lda</small></div>
     </div>
     <button class="btn" id="newOrd" data-a>➕ Yangi zakas</button>${S.me.admin ? '<button class="btn yukbtn" id="yukB" data-a>🚛 Yuk qabul</button>' : ''}${hasNarx() ? '<button class="btn" id="narxB" data-a>💲 Narxlar</button>' : ''}
+    <button class="katb" id="katB" data-a><i>📖</i><span><b>Katalog</b><small>Mijozga rasmli katalog ko'rsatish yoki yuborish</small></span><em>›</em></button>
     ${S.me.role === 'agent' ? `<div class="aq" data-a>
       <button data-v="stock"><i>📦</i><b>Ombor</b><small>Bor mahsulotlar</small></button>
       <button data-v="bal"><i>💰</i><b>Balanslar</b><small>Mijoz qarzlari</small></button>
@@ -337,6 +358,7 @@ async function home() {
   ['s1', 's2', 's3'].forEach((id, i) => { const el = $('#' + id); const v = [S.stats.n, S.stats.sum, S.stats.way][i]; el.dataset.v = 0; countTo(el, v, { dur: 900 }); });
   setTimeout(paintTabsPill, 30);
   if ($('#yukB')) $('#yukB').onclick = yukView;
+  $('#katB').onclick = () => { buzz(); openKatalog(); };
   $('#newOrd').onclick = newOrder; if ($('#narxB')) $('#narxB').onclick = () => { buzz(); narxView(); };
   $$('.aq [data-v]').forEach(b => b.onclick = () => { buzz(); ({ stock: stockView, bal: balView, stats: statsView })[b.dataset.v](); });
   if (window.AP && S.me.role === 'agent') AP.home();                    // plan, marshrut, KPI, ogohlantirishlar

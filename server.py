@@ -2719,6 +2719,42 @@ async def h_index(request):
     return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+# ---------------------------------------------------------------- Katalog (mijozlarga ochiq, narxsiz)
+async def h_katalog(request):
+    """Agentlar mijozga tashlaydigan ochiq katalog sahifasi — login so'ramaydi."""
+    html = (BASE / "webapp" / "katalog.html").read_text("utf-8")
+    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+def _kat_name(n: str) -> str:
+    """Mijozga ko'rinadigan nom: ichki belgilar (* Meat City *001, (скидка)) olib tashlanadi."""
+    n = re.sub(r"\*[^*]*\*\S*", " ", str(n))
+    n = re.sub(r"\s*\*[^*]*$", "", n)                           # yopilmagan "* Brend ..." qoldig'i
+    n = re.sub(r"\((?:скидка|skidka|акция)\)", " ", n, flags=re.I)
+    n = re.sub(r"\s+0\d{2}$", "", n.strip())                 # oxiridagi ichki kod (002)
+    return re.sub(r"\s{2,}", " ", n).strip(" *-") or str(n)
+
+
+async def h_katalog_data(request):
+    """Faqat nom, kategoriya va rasm — narx, qoldiq va boshqa ichki ma'lumot chiqmaydi."""
+    items, cats, seen = [], [], {}
+    for p in await get_products():
+        if re.search(r"скидк|skidk", p["name"], re.I):       # chegirma nusxalari — asl mahsulotning takrori
+            continue
+        name, cat = _kat_name(p["name"]), (p.get("category") or "Boshqa").strip() or "Boshqa"
+        key = re.sub(r"[\s.,]+", "", name.lower())
+        if key in seen:                                       # bir xil nom: rasmlisini qoldiramiz
+            if not seen[key]["img"] and p.get("image"):
+                seen[key]["img"] = p["image"]
+            continue
+        if cat not in cats:
+            cats.append(cat)
+        seen[key] = {"id": p["id"], "name": name, "cat": cat, "img": p.get("image") or ""}
+        items.append(seen[key])
+    return web.json_response({"items": items, "cats": cats, "t": _cache["t"]},
+                             headers={"Cache-Control": "public, max-age=60"})
+
+
 @web.middleware
 async def error_mw(request: web.Request, handler):
     """Kutilmagan xato ilovani "qotirmasin": logga yoziladi, foydalanuvchiga tushunarli javob qaytadi."""
@@ -2765,6 +2801,8 @@ def make_app():
     app.add_routes([
         web.get("/", h_index),
         web.get("/health", h_health),
+        web.get("/katalog", h_katalog),
+        web.get("/katalog/data", h_katalog_data),
         web.post("/api/clientlog", h_clientlog),
         web.get("/api/me", h_me),
         web.put("/api/me", h_me_put),

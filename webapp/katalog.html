@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C8102E">
+<title>MeatCity — Mahsulotlar katalogi</title>
+<meta property="og:title" content="MeatCity — Mahsulotlar katalogi">
+<meta property="og:description" content="Kolbasa, sosiska, sir va delikateslar — barcha mahsulotlar rasmlari bilan">
+<meta property="og:image" content="/static/logo.png">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--red:#C8102E;--red2:#9E0B22;--ink:#1A1626;--mut:#8A8597;--line:#EEE7E1;--bg:#FAF7F4;--card:#fff;--ease:cubic-bezier(.2,.9,.2,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding-bottom:96px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hero{position:relative;background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 54px;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero::before{width:260px;height:260px;right:-80px;top:-110px}
+.hero::after{width:180px;height:180px;left:-70px;bottom:-110px}
+.hero-top{position:relative;display:flex;align-items:center;gap:10px;z-index:1}
+.back{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:none;align-items:center;justify-content:center}
+.back svg{width:20px;height:20px}
+.in .back{display:flex}
+.logo{height:42px;width:auto;background:#fff;border-radius:12px;padding:4px 8px}
+.hero h1{position:relative;z-index:1;margin:16px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.3px}
+.hero p{position:relative;z-index:1;margin:0;opacity:.85;font-size:14px}
+.snow{position:absolute;inset:0;pointer-events:none}
+.snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(20px,230px,0)}}
+.bar{position:sticky;top:0;z-index:5;margin:-38px 12px 0;background:var(--card);border-radius:20px;padding:10px;box-shadow:0 10px 30px rgba(60,20,20,.12)}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:0 12px;height:44px}
+.search svg{width:18px;height:18px;flex:none;color:var(--mut)}
+.search input{flex:1;border:0;background:none;outline:0;font:inherit;font-size:16px;color:var(--ink);min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:600;color:#5b5568;white-space:nowrap;transition:background .25s,color .25s}
+.chip.on{background:var(--red);color:#fff}
+main{padding:6px 12px 0;max-width:900px;margin:0 auto}
+.sec{margin:22px 4px 10px;display:flex;align-items:baseline;justify-content:space-between}
+.sec h2{margin:0;font-size:19px;font-weight:800}
+.sec span{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:860px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.p{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;text-align:left;display:flex;flex-direction:column;opacity:0;transform:translateY(14px);animation:up .5s var(--ease) forwards;animation-delay:calc(var(--i,0)*35ms)}
+.p:active{transform:scale(.97)}
+@keyframes up{to{opacity:1;transform:none}}
+.ph{aspect-ratio:1/1;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:contain;transition:transform .4s var(--ease)}
+.ph .no{font-size:34px;font-weight:800;color:#E9D9D3}
+.p b{display:block;margin:8px 4px 4px;font-size:14px;font-weight:700;line-height:1.3}
+.empty{text-align:center;color:var(--mut);padding:50px 20px}
+.sk{aspect-ratio:3/4;border-radius:18px;background:linear-gradient(90deg,#f1ebe6 0,#f8f4f1 50%,#f1ebe6 100%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.share{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;padding:14px 22px;border-radius:999px;font-weight:700;white-space:nowrap;box-shadow:0 12px 30px rgba(26,22,38,.3)}
+.share svg{width:18px;height:18px}
+.foot{text-align:center;color:var(--mut);font-size:12px;margin:30px 0 0}
+.view{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
+.view.on{opacity:1;pointer-events:auto}
+.vtop{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 14px 8px}
+.vx{width:42px;height:42px;border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.vx svg{width:20px;height:20px}
+.vcount{font-weight:700;color:var(--mut);font-size:14px}
+.prog{display:flex;gap:4px;padding:0 14px}
+.prog i{flex:1;height:3px;border-radius:3px;background:#EFE8E3}
+.prog i.on{background:var(--red)}
+.vimg{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden;touch-action:pan-y}
+.vimg img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .35s var(--ease),opacity .35s}
+.vimg .no{font-size:80px;font-weight:800;color:#E9D9D3}
+.vinfo{padding:6px 22px calc(22px + env(safe-area-inset-bottom))}
+.vinfo small{color:var(--red);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.vinfo h3{margin:4px 0 16px;font-size:22px;font-weight:800;line-height:1.25}
+.vnav{display:flex;gap:10px}
+.vnav button{flex:1;height:50px;border-radius:16px;background:var(--bg);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.vnav button svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;top:20px;transform:translate(-50%,-80px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;transition:transform .35s var(--ease)}
+.toast.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.p,.snow i{animation:none;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="snow" id="snow"></div>
+  <div class="hero-top">
+    <button class="back" id="back" aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <img class="logo" src="/static/logo.png" alt="MeatCity">
+  </div>
+  <h1>Mahsulotlar katalogi</h1>
+  <p id="sub">Yuklanmoqda…</p>
+</header>
+
+<div class="bar">
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Mahsulot nomini yozing" autocomplete="off"></label>
+  <div class="chips" id="chips"></div>
+</div>
+
+<main id="list"><div class="grid" style="margin-top:16px"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></main>
+<div class="foot">MeatCity · Jizzax</div>
+
+<button class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/></svg><span>Mijozga yuborish</span></button>
+
+<div class="view" id="view" role="dialog" aria-modal="true">
+  <div class="vtop"><span class="vcount" id="vcount"></span><button class="vx" id="vx" aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="prog" id="prog"></div>
+  <div class="vimg" id="vimg"></div>
+  <div class="vinfo"><small id="vcat"></small><h3 id="vname"></h3>
+    <div class="vnav"><button id="vprev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Oldingi</button><button id="vnext">Keyingi<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+const IN = new URLSearchParams(location.search).get('in') === '1';
+const LINK = location.origin + '/katalog';
+let ALL = [], CATS = [], cat = '', q = '', cur = [], vi = 0;
+
+if (IN) document.body.classList.add('in');
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const FRAMED = window.parent !== window;
+const toApp = m => window.parent.postMessage(m, location.origin);
+$('#back').onclick = () => { if (FRAMED) toApp({ kat: 'close' }); else if (history.length > 1) history.back(); else location.href = '/'; };
+if (!IN) $('#share').querySelector('span').textContent = 'Ulashish';
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CY = { а:'a',б:'b',в:'v',г:'g',ғ:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',қ:'q',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ў:'o',ф:'f',х:'x',ҳ:'h',ц:'s',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya' };
+const norm = s => String(s).toLowerCase().replace(/[а-яёғқўҳ]/g, c => CY[c] ?? c).replace(/['`ʻʼ‘’]/g, '').replace(/c/g, 's').replace(/h/g, 'x').replace(/\s+/g, ' ').trim();
+const initial = n => esc((String(n).match(/[A-Za-zА-Яа-яЁё]/) || ['M'])[0].toUpperCase());
+const photo = p => p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no',textContent:'${initial(p.name)}'}))">` : `<span class="no">${initial(p.name)}</span>`;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+(function snow() { const box = $('#snow'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 18; i++) { const f = document.createElement('i'); f.style.left = Math.random() * 100 + '%'; f.style.animationDuration = 5 + Math.random() * 6 + 's'; f.style.animationDelay = -Math.random() * 8 + 's'; f.style.transform = `scale(${.5 + Math.random()})`; box.appendChild(f); } })();
+
+function chips() {
+  $('#chips').innerHTML = [['', 'Hammasi'], ...CATS.map(c => [c, c])].map(([v, t]) => `<button class="chip ${v === cat ? 'on' : ''}" data-c="${esc(v)}">${esc(t)}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; chips(); draw(); window.scrollTo({ top: $('.bar').offsetTop - 4, behavior: 'smooth' }); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });
+}
+
+function draw() {
+  const nq = norm(q);
+  cur = ALL.filter(p => (!cat || p.cat === cat) && (!nq || norm(p.name).includes(nq)));
+  if (!cur.length) { $('#list').innerHTML = `<div class="empty">Hech narsa topilmadi.<br>Boshqacha yozib ko'ring.</div>`; return; }
+  const groups = cat || nq ? [[cat || 'Topilganlar', cur]] : CATS.map(c => [c, cur.filter(p => p.cat === c)]).filter(g => g[1].length);
+  cur = groups.flatMap(g => g[1]);              // ko'rish oynasida ham ekrandagi tartibda varaqlanadi
+  let k = 0;
+  $('#list').innerHTML = groups.map(([g, arr]) => `<div class="sec"><h2>${esc(g)}</h2><span>${arr.length} ta</span></div><div class="grid">${arr.map(p => `<button class="p" data-i="${cur.indexOf(p)}" style="--i:${Math.min(k++, 14)}"><div class="ph">${photo(p)}</div><b>${esc(p.name)}</b></button>`).join('')}</div>`).join('');
+  document.querySelectorAll('.p').forEach(b => b.onclick = () => open(+b.dataset.i));
+}
+
+function open(i) { vi = i; paint(); $('#view').classList.add('on'); history.pushState({ v: 1 }, ''); }
+function close() { $('#view').classList.remove('on'); }
+function paint(dir) {
+  const p = cur[vi]; if (!p) return;
+  $('#vimg').innerHTML = photo(p);
+  const im = $('#vimg img'); if (im && dir) { im.style.transform = `translateX(${dir * 40}px)`; im.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { im.style.transform = ''; im.style.opacity = 1; })); }
+  $('#vcat').textContent = p.cat; $('#vname').textContent = p.name;
+  $('#vcount').textContent = `${vi + 1} / ${cur.length}`;
+  const n = Math.min(cur.length, 12), s = Math.max(0, Math.min(vi - 5, cur.length - n));
+  $('#prog').innerHTML = Array.from({ length: n }, (_, j) => `<i class="${s + j <= vi ? 'on' : ''}"></i>`).join('');
+}
+function step(d) { if (!cur.length) return; vi = (vi + d + cur.length) % cur.length; paint(d); }
+$('#vprev').onclick = () => step(-1); $('#vnext').onclick = () => step(1);
+$('#vx').onclick = () => history.back();
+addEventListener('popstate', close);
+addEventListener('keydown', e => { if (!$('#view').classList.contains('on')) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') history.back(); });
+let sx = 0, sy = 0;
+$('#vimg').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('#vimg').addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1); else if (dy > 90) history.back(); });
+
+let qt; $('#q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value; draw(); }, 120); };
+
+$('#share').onclick = async () => {
+  const text = 'MeatCity mahsulotlari katalogi — barcha mahsulotlar rasmlari bilan';
+  if (FRAMED) { toApp({ kat: 'share', url: LINK, text }); return; }
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(LINK) + '&text=' + encodeURIComponent(text)); return; }
+  if (navigator.share) { try { await navigator.share({ title: 'MeatCity katalog', text, url: LINK }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(LINK); toast('Havola nusxalandi — mijozga yuboring'); }
+  catch (e) { prompt('Havolani nusxalang:', LINK); }
+};
+
+(async function load() {
+  try {
+    const r = await fetch('/katalog/data'); if (!r.ok) throw 0;
+    const d = await r.json(); ALL = d.items || []; CATS = d.cats || [];
+    $('#sub').textContent = `${ALL.length} ta mahsulot · ${CATS.length} ta bo'lim`;
+    chips(); draw();
+  } catch (e) {
+    $('#sub').textContent = '';
+    $('#list').innerHTML = `<div class="empty">Katalog yuklanmadi. Internetni tekshirib, qayta oching.<br><br><button class="chip on" onclick="location.reload()">Qayta urinish</button></div>`;
+  }
+})();
+</script>
+</body>
+</html>
