@@ -327,14 +327,23 @@ function openKatalog() {
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || !e.data) return;
   if (e.data.kat === 'close') { const f = $('#katFrame'); if (f) f.remove(); }
-  if (e.data.kat === 'share') {
-    const url = 'https://t.me/share/url?url=' + encodeURIComponent(e.data.url) + '&text=' + encodeURIComponent(e.data.text || '');
-    if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(url);
-    else if (navigator.share) navigator.share({ title: 'MeatCity katalog', text: e.data.text, url: e.data.url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(e.data.url).then(() => toast('Havola nusxalandi — mijozga yuboring'), () => window.open(url, '_blank'));
-    else window.open(url, '_blank');
-  }
+  if (e.data.kat === 'share') shareKatalogFromApp(e.data.url, e.data.text);
+
 });
+
+// Katalogni ulashish: Telegram'da bot xabari (katta banner + "Katalogni ochish" tugmasi), APK'da telefonning ulashish oynasi (rasm + havola)
+async function shareKatalogFromApp(url, text) {
+  text = text || 'Meat City - Jizzax onlayn katalogi';
+  if (tg && tg.initData && tg.shareMessage && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+    try { const r = await fetch('/katalog/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) }).then(r => r.json());
+      if (r.ok) { tg.shareMessage(r.id); return; } } catch (e) {}
+  }
+  try { const b = await fetch('/static/katalog-banner.jpg').then(r => r.blob()), f = new File([b], 'meatcity-katalog.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + '\n' + url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (navigator.share) { try { await navigator.share({ title: text, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const link = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else window.open(link, '_blank');
+}
 
 async function home() {
   if (S.me.role === 'sklad') return retHome();

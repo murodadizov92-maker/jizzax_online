@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#C8102E">
-<title>MeatCity — Mahsulotlar katalogi</title>
-<meta property="og:title" content="MeatCity — Mahsulotlar katalogi">
-<meta property="og:description" content="Kolbasa, sosiska, sir va delikateslar — barcha mahsulotlar rasmlari bilan">
-<meta property="og:image" content="/static/logo.png">
+<title>Meat City - Jizzax onlayn katalogi</title>
+<meta property="og:title" content="Meat City - Jizzax onlayn katalogi">
+<meta property="og:site_name" content="Meat City">
+<meta property="og:description" content="Kolbasa, sosiska, pishloq va go'sht mahsulotlari — rasmlari bilan">
+<meta property="og:image" content="https://jizzax-online.onrender.com/static/katalog-banner.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/static/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -177,14 +181,22 @@ $('#vimg').addEventListener('touchend', e => { const dx = e.changedTouches[0].cl
 
 let qt; $('#q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value; draw(); }, 120); };
 
-$('#share').onclick = async () => {
-  const text = 'MeatCity mahsulotlari katalogi — barcha mahsulotlar rasmlari bilan';
-  if (FRAMED) { toApp({ kat: 'share', url: LINK, text }); return; }
-  if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(LINK) + '&text=' + encodeURIComponent(text)); return; }
-  if (navigator.share) { try { await navigator.share({ title: 'MeatCity katalog', text, url: LINK }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(LINK); toast('Havola nusxalandi — mijozga yuboring'); }
-  catch (e) { prompt('Havolani nusxalang:', LINK); }
-};
+const TITLE = 'Meat City - Jizzax onlayn katalogi';
+async function shareKatalog() {
+  if (FRAMED) { toApp({ kat: 'share', url: LINK, text: TITLE }); return; }
+  // 1) Telegram: bot tayyorlagan xabar — katta banner + "Katalogni ochish" tugmasi, havola ko'rinmaydi
+  if (tg && tg.initData && tg.shareMessage && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+    try { const r = await fetch('/katalog/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) }).then(r => r.json());
+      if (r.ok) { tg.shareMessage(r.id); return; } } catch (e) {}
+  }
+  // 2) Telefonning "Ulashish" oynasi: banner rasm + nom + havola
+  try { const b = await fetch('/static/katalog-banner.jpg').then(r => r.blob()), f = new File([b], 'meatcity-katalog.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: TITLE + '\n' + LINK }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (navigator.share) { try { await navigator.share({ title: TITLE, text: TITLE, url: LINK }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(LINK) + '&text=' + encodeURIComponent(TITLE)); return; }
+  try { await navigator.clipboard.writeText(LINK); toast('Havola nusxalandi — mijozga yuboring'); } catch (e) { prompt('Havolani nusxalang:', LINK); }
+}
+$('#share').onclick = shareKatalog;
 
 (async function load() {
   try {

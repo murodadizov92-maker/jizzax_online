@@ -2726,6 +2726,40 @@ async def h_katalog(request):
     return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+async def h_katalog_demo(request):
+    """Katalogning sinov varianti (yaqinlashtirish va o'lcham tanlash) — asosiy /katalog'ga tegmaydi."""
+    html = (BASE / "webapp" / "katalog_demo.html").read_text("utf-8")
+    return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+KAT_TITLE = "Meat City - Jizzax onlayn katalogi"
+
+
+async def h_katalog_share(request):
+    """Telegram'da katalogni katta banner + "Katalogni ochish" tugmasi bilan ulashish uchun tayyor xabar.
+    Mini App (MC Xodim yoki katalog sahifasi) initData yuboradi -> bot xabarni tayyorlaydi -> WebApp.shareMessage(id)."""
+    try:
+        d = await request.json()
+    except Exception:
+        d = {}
+    u = verify_init(str(d.get("initData") or ""))
+    if not u or not u.get("id"):
+        return web.json_response({"ok": False, "error": "no_telegram"}, status=400)
+    base = "https://" + request.headers.get("X-Forwarded-Host", request.host)
+    res = await tg("savePreparedInlineMessage", user_id=int(u["id"]),
+                   allow_user_chats=True, allow_group_chats=True, allow_channel_chats=True,
+                   result={"type": "photo", "id": "katalog",
+                           "photo_url": base + "/static/katalog-banner.jpg",
+                           "thumbnail_url": base + "/static/katalog-banner.jpg",
+                           "photo_width": 1280, "photo_height": 720,
+                           "caption": KAT_TITLE,
+                           "reply_markup": {"inline_keyboard": [[{"text": "📖 Katalogni ochish", "url": base + "/katalog"}]]}})
+    if not res or not res.get("ok"):
+        log.warning("savePreparedInlineMessage: %s", res)
+        return web.json_response({"ok": False, "error": "tg_failed"}, status=502)
+    return web.json_response({"ok": True, "id": res["result"]["id"]})
+
+
 def _kat_name(n: str) -> str:
     """Mijozga ko'rinadigan nom: ichki belgilar (* Meat City *001, (скидка)) olib tashlanadi."""
     n = re.sub(r"\*[^*]*\*\S*", " ", str(n))
@@ -2803,6 +2837,8 @@ def make_app():
         web.get("/health", h_health),
         web.get("/katalog", h_katalog),
         web.get("/katalog/data", h_katalog_data),
+        web.post("/katalog/share", h_katalog_share),
+        web.get("/katalog-demo", h_katalog_demo),
         web.post("/api/clientlog", h_clientlog),
         web.get("/api/me", h_me),
         web.put("/api/me", h_me_put),
