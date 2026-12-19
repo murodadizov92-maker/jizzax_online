@@ -338,8 +338,6 @@ async function shareKatalogFromApp(url, text) {
     try { const r = await fetch('/katalog/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) }).then(r => r.json());
       if (r.ok) { tg.shareMessage(r.id); return; } } catch (e) {}
   }
-  try { const b = await fetch('/static/katalog-banner.jpg').then(r => r.blob()), f = new File([b], 'meatcity-katalog.jpg', { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + '\n' + url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   if (navigator.share) { try { await navigator.share({ title: text, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const link = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
   if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else window.open(link, '_blank');

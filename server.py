@@ -2732,6 +2732,21 @@ async def h_katalog_demo(request):
 
 
 KAT_TITLE = "Meat City - Jizzax onlayn katalogi"
+_bot_me = {}
+
+
+async def _kat_open_url(base: str) -> str:
+    """'Katalogni ochish' tugmasi: bot Main Mini App bilan sozlangan bo'lsa katalog bot ilovasi sifatida ochiladi
+    (shunda u yerdagi 'Ulashish' ham rasm + tugmali xabar yuboradi); sozlanmagan bo'lsa oddiy brauzer havolasi."""
+    if os.getenv("KATALOG_APP_LINK"):
+        return os.getenv("KATALOG_APP_LINK")
+    if not _bot_me.get("t") or now() - _bot_me["t"] > 600:
+        r = await tg("getMe")
+        if r and r.get("ok"):
+            _bot_me.update(r["result"], t=now())
+    if _bot_me.get("has_main_web_app") and _bot_me.get("username"):
+        return f"https://t.me/{_bot_me['username']}?startapp=katalog"
+    return base + "/katalog"
 
 
 async def h_katalog_share(request):
@@ -2745,6 +2760,7 @@ async def h_katalog_share(request):
     if not u or not u.get("id"):
         return web.json_response({"ok": False, "error": "no_telegram"}, status=400)
     base = "https://" + request.headers.get("X-Forwarded-Host", request.host)
+    open_url = await _kat_open_url(base)
     res = await tg("savePreparedInlineMessage", user_id=int(u["id"]),
                    allow_user_chats=True, allow_group_chats=True, allow_channel_chats=True,
                    result={"type": "photo", "id": "katalog",
@@ -2752,7 +2768,7 @@ async def h_katalog_share(request):
                            "thumbnail_url": base + "/static/katalog-banner.jpg",
                            "photo_width": 1280, "photo_height": 720,
                            "caption": KAT_TITLE,
-                           "reply_markup": {"inline_keyboard": [[{"text": "📖 Katalogni ochish", "url": base + "/katalog"}]]}})
+                           "reply_markup": {"inline_keyboard": [[{"text": "📖 Katalogni ochish", "url": open_url}]]}})
     if not res or not res.get("ok"):
         log.warning("savePreparedInlineMessage: %s", res)
         return web.json_response({"ok": False, "error": "tg_failed"}, status=502)

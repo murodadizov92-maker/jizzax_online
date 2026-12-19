@@ -255,11 +255,9 @@ async function shareKatalog() {
     try { const r = await fetch('/katalog/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg.initData }) }).then(r => r.json());
       if (r.ok) { tg.shareMessage(r.id); return; } } catch (e) {}
   }
-  // 2) Telefonning "Ulashish" oynasi: banner rasm + nom + havola
-  try { const b = await fetch('/static/katalog-banner.jpg').then(r => r.blob()), f = new File([b], 'meatcity-katalog.jpg', { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: TITLE + '\n' + LINK }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  if (navigator.share) { try { await navigator.share({ title: TITLE, text: TITLE, url: LINK }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  // 2) Boshqa holatlarda: nom + havola (Telegram havola tagida katta banner ko'rsatadi) — faqat rasm yuborilmaydi
   if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(LINK) + '&text=' + encodeURIComponent(TITLE)); return; }
+  if (navigator.share) { try { await navigator.share({ title: TITLE, text: TITLE, url: LINK }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(LINK); toast('Havola nusxalandi — mijozga yuboring'); } catch (e) { prompt('Havolani nusxalang:', LINK); }
 }
 $('#share').onclick = shareKatalog;
