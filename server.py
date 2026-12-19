@@ -2784,6 +2784,62 @@ def _kat_name(n: str) -> str:
     return re.sub(r"\s{2,}", " ", n).strip(" *-") or str(n)
 
 
+_KIMG_DIR = Path(os.getenv("KATALOG_IMG_CACHE", "/tmp/katalog_img"))
+_KIMG_W = (360, 1080)                                  # ro'yxat uchun kichik, ochilganda tiniq
+
+
+def _kimg_key(url: str) -> str:
+    return hashlib.md5(url.encode()).hexdigest()[:10]
+
+
+async def h_katalog_img(request):
+    """Katalog rasmi kichraytirilgan holda (eski/sekin telefonlar uchun). Faqat katalogdagi mahsulot rasmlari — ochiq proksi emas."""
+    try:
+        pid, w = str(request.match_info["id"]), int(request.query.get("w", "360"))
+    except ValueError:
+        raise web.HTTPBadRequest()
+    w = min(_KIMG_W, key=lambda x: abs(x - w))
+    p = next((x for x in await get_products() if str(x["id"]) == pid), None)
+    url = p and p.get("image")
+    if not url or not str(url).startswith("http"):
+        raise web.HTTPNotFound()
+    webp = "image/webp" in request.headers.get("Accept", "")
+    f = _KIMG_DIR / f"{pid}_{w}_{_kimg_key(url)}.{'webp' if webp else 'jpg'}"
+    hdr = {"Cache-Control": "public, max-age=604800, immutable"}
+    if f.exists():
+        return web.Response(body=f.read_bytes(), content_type="image/webp" if webp else "image/jpeg", headers=hdr)
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as sess:
+            async with sess.get(url) as r:
+                if r.status != 200:
+                    raise web.HTTPFound(url)
+                raw = await r.read()
+
+        def shrink():
+            from PIL import Image
+            im = Image.open(io.BytesIO(raw)); im.load()
+            if im.mode in ("RGBA", "LA", "P"):                # shaffof fon — oq qilib beriladi
+                im = im.convert("RGBA"); bg = Image.new("RGB", im.size, (255, 255, 255)); bg.paste(im, mask=im.split()[3]); im = bg
+            else:
+                im = im.convert("RGB")
+            if im.width > w:
+                im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+            out = io.BytesIO()
+            im.save(out, "WEBP" if webp else "JPEG", quality=80 if w > 400 else 74, **({} if webp else {"optimize": True, "progressive": True}))
+            return out.getvalue()
+        data = await asyncio.get_running_loop().run_in_executor(None, shrink)
+    except web.HTTPException:
+        raise
+    except Exception as e:
+        log.warning("katalog img %s: %s", pid, e)
+        raise web.HTTPFound(url)                         # kichraytirib bo'lmasa — asl rasm
+    try:
+        _KIMG_DIR.mkdir(parents=True, exist_ok=True); f.write_bytes(data)
+    except Exception:
+        pass
+    return web.Response(body=data, content_type="image/webp" if webp else "image/jpeg", headers=hdr)
+
+
 async def h_katalog_data(request):
     """Faqat nom, kategoriya va rasm — narx, qoldiq va boshqa ichki ma'lumot chiqmaydi."""
     items, cats, seen = [], [], {}
@@ -2798,7 +2854,11 @@ async def h_katalog_data(request):
             continue
         if cat not in cats:
             cats.append(cat)
-        seen[key] = {"id": p["id"], "name": name, "cat": cat, "img": p.get("image") or ""}
+        img = p.get("image") or ""
+        v = _kimg_key(img) if img else ""
+        seen[key] = {"id": p["id"], "name": name, "cat": cat,
+                     "img": f"/katalog/img/{p['id']}?w=1080&v={v}" if img.startswith("http") else img,
+                     "th": f"/katalog/img/{p['id']}?w=360&v={v}" if img.startswith("http") else img}
         items.append(seen[key])
     return web.json_response({"items": items, "cats": cats, "t": _cache["t"]},
                              headers={"Cache-Control": "public, max-age=60"})
@@ -2852,6 +2912,7 @@ def make_app():
         web.get("/health", h_health),
         web.get("/katalog", h_katalog),
         web.get("/katalog/data", h_katalog_data),
+        web.get("/katalog/img/{id}", h_katalog_img),
         web.post("/katalog/share", h_katalog_share),
         web.get("/katalog-demo", h_katalog_demo),
         web.post("/api/clientlog", h_clientlog),
